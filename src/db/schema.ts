@@ -545,6 +545,17 @@ export const auditLogs = pgTable(
   (t) => [index("audit_ws_idx").on(t.workspaceId, t.createdAt)],
 );
 
+/** Gemeinsamer Speicher für Rate-Limits, damit mehrere Instanzen dieselben Zähler nutzen. */
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    key: text("key").primaryKey(),
+    count: integer("count").notNull().default(0),
+    resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("rate_limits_reset_idx").on(t.resetAt)],
+);
+
 export const webhookEvents = pgTable(
   "webhook_events",
   {

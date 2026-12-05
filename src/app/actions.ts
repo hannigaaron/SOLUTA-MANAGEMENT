@@ -16,6 +16,7 @@ import * as team from "@/server/team";
 import * as ws from "@/server/workspace";
 import * as mail from "@/server/mail";
 import * as integ from "@/server/integrations/store";
+import * as inbound from "@/server/inbound";
 import { decidePending } from "@/server/ai/tools";
 import { runConversation, generateStructured, askHelp } from "@/server/ai/command";
 
@@ -27,7 +28,7 @@ async function clientIp() {
 // ───────── Auth ─────────
 export const loginAction = safe(async (_p: ActionState, fd: FormData) => {
   const ip = await clientIp();
-  const rl = rateLimit(`login:${ip}`, 10, 10 * 60_000);
+  const rl = await rateLimit(`login:${ip}`, 10, 10 * 60_000);
   if (!rl.ok) throw new UserError(`Zu viele Versuche. Bitte warte ${Math.ceil(rl.retryAfterSec / 60)} Minute(n).`);
   const r = await login(str(fd, "email"), str(fd, "password"));
   await setSessionCookie(r.session.token);
@@ -37,7 +38,7 @@ export const loginAction = safe(async (_p: ActionState, fd: FormData) => {
 
 export const forgotPasswordAction = safe(async (_p: ActionState, fd: FormData) => {
   const ip = await clientIp();
-  if (!rateLimit(`forgot:${ip}`, 5, 60 * 60_000).ok) throw new UserError("Zu viele Anfragen. Bitte versuche es später erneut.");
+  if (!(await rateLimit(`forgot:${ip}`, 5, 60 * 60_000)).ok) throw new UserError("Zu viele Anfragen. Bitte versuche es später erneut.");
   const base = process.env.APP_URL || "http://localhost:3000";
   const { mailConfigured } = await requestPasswordReset(str(fd, "email"), base);
   return { ok: mailConfigured ? "Wenn ein Konto mit dieser Adresse existiert, ist eine E-Mail unterwegs." : "Der E-Mail-Versand ist auf diesem Server nicht eingerichtet. Der Betreiber muss SMTP_URL und MAIL_FROM setzen, dann funktioniert das Zurücksetzen." };
@@ -45,7 +46,7 @@ export const forgotPasswordAction = safe(async (_p: ActionState, fd: FormData) =
 
 export const resetPasswordAction = safe(async (_p: ActionState, fd: FormData) => {
   const ip = await clientIp();
-  if (!rateLimit(`reset:${ip}`, 10, 60 * 60_000).ok) throw new UserError("Zu viele Versuche. Bitte versuche es später erneut.");
+  if (!(await rateLimit(`reset:${ip}`, 10, 60 * 60_000)).ok) throw new UserError("Zu viele Versuche. Bitte versuche es später erneut.");
   if (str(fd, "password") !== str(fd, "password2")) throw new UserError("Die Passwörter stimmen nicht überein.");
   await resetPassword(str(fd, "token"), str(fd, "password"));
   redirect("/login?reset=1");
@@ -53,7 +54,7 @@ export const resetPasswordAction = safe(async (_p: ActionState, fd: FormData) =>
 
 export const registerAction = safe(async (_p: ActionState, fd: FormData) => {
   const ip = await clientIp();
-  if (!rateLimit(`register:${ip}`, 5, 60 * 60_000).ok) throw new UserError("Zu viele Registrierungen von dieser Adresse. Bitte versuche es später erneut.");
+  if (!(await rateLimit(`register:${ip}`, 5, 60 * 60_000)).ok) throw new UserError("Zu viele Registrierungen von dieser Adresse. Bitte versuche es später erneut.");
   if (str(fd, "terms") !== "on") throw new UserError("Bitte akzeptiere die Nutzungsbedingungen und die Datenschutzhinweise.");
   const r = await registerAccount({ name: str(fd, "name"), email: str(fd, "email"), password: str(fd, "password"), workspaceName: str(fd, "workspaceName") });
   await setSessionCookie(r.session.token);
@@ -472,6 +473,13 @@ export const saveSmtpAction = safe(async (_p: ActionState, fd: FormData) => {
   await integ.saveCredentials(ctx, "smtp", { url, from }, { from, host: new URL(url).hostname });
   revalidatePath("/integrations");
   return { ok: "Verbunden. E-Mails aus dem Postausgang können jetzt gesendet werden." };
+});
+
+export const createInboundTokenAction = safe(async () => {
+  const { ctx } = await requireCtx();
+  const token = await inbound.createInboundToken(ctx);
+  revalidatePath("/integrations");
+  return { ok: `Neuer Token, nur jetzt sichtbar. Kopiere ihn: ${token}` };
 });
 
 export async function disconnectAction(fd: FormData) {
