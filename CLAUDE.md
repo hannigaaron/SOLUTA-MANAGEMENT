@@ -2,6 +2,8 @@
 
 Soluta ist ein Business-Betriebssystem (SaaS) für Coaches, Berater, Agenturen und Creator. Leads, CRM, Funnels, Automationen, KI-Assistent, Agentur-Dashboard. Sprache der Oberfläche und Texte: Deutsch, Du-Form.
 
+Der vollständige ursprüngliche Auftrag (Module, Phasen, Pläne, Sicherheit, Design) steht in docs/MASTERPROMPT.md. Lies ihn vor größeren Aufgaben. Er ist die Quelle der Wahrheit für Umfang und Qualitätsanspruch. ROADMAP.md zeigt, was davon noch fehlt.
+
 ## Harte Regeln (vom Auftraggeber vorgegeben)
 
 - Keine Fake-Funktionen, keine erfundenen Zahlen oder Integrationen. Nicht gebaute Teile heißen in der Oberfläche "nicht verfügbar". Demo-Daten nur im gekennzeichneten Demo-Modus.
