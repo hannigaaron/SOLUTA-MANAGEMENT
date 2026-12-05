@@ -65,6 +65,14 @@ export const TEMPLATES: AutomationTemplate[] = [
     ],
   },
   {
+    key: "weekly_report",
+    name: "Wochenbericht jeden Montag",
+    description: "Jeden Montag um 8 Uhr (Berlin) erhältst du eine Benachrichtigung mit den echten Kennzahlen der Woche.",
+    trigger: "schedule",
+    triggerConfig: { frequency: "weekly", weekday: 1, hour: 8 },
+    steps: [{ type: "weekly_summary", config: {} }],
+  },
+  {
     key: "form_notify",
     name: "Kontaktformular: sofort benachrichtigen",
     description: "Bei jeder Formular-Einsendung bekommst du eine Benachrichtigung und der Lead die Kategorie nach Regeln.",

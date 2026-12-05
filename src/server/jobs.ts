@@ -59,7 +59,16 @@ export function backoffMs(attempt: number): number {
 }
 
 /** Verarbeitet fällige Jobs. Gibt die Anzahl bearbeiteter Jobs zurück. */
+const tickers: (() => Promise<unknown>)[] = [];
+/** Regelmäßige Prüfungen (z. B. fällige Zeitpläne), die bei jedem Worker-Durchlauf laufen. */
+export function registerTicker(fn: () => Promise<unknown>) {
+  tickers.push(fn);
+}
+
 export async function processJobs(limit = 25): Promise<number> {
+  for (const t of tickers) {
+    try { await t(); } catch (e) { console.error("[ticker]", e); }
+  }
   let n = 0;
   while (n < limit) {
     const job = await claim();

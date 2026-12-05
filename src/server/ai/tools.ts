@@ -133,7 +133,7 @@ export const TOOLS: ToolDef[] = [
   tool({
     name: "create_automation", kind: "prepare", permission: "automations:write", critical: false,
     description: "Erstellt eine Automatisierung als ENTWURF (inaktiv). Trigger: lead_created, form_submitted, lead_stage_changed, manual. Schritte: categorize_lead, create_task{title,dueInDays}, notify{title,body}, send_email{subject,body,mode:draft|send,purpose}, update_lead{stageName,category,addTag}, add_note{text}, wait{minutes}, condition{field,op,value}, webhook{url}. Platzhalter: {{lead.name}}, {{lead.first_name}}, {{workspace.name}}. Alternativ templateKey nutzen.",
-    input: z.object({ name: z.string(), triggerType: z.enum(["lead_created", "form_submitted", "lead_stage_changed", "manual"]), toStage: z.string().optional(), templateKey: z.enum(TEMPLATES.map((t) => t.key) as [string, ...string[]]).optional(), steps: z.array(z.object({ type: z.string(), config: z.record(z.string(), z.unknown()).default({}) })).optional() }),
+    input: z.object({ name: z.string(), triggerType: z.enum(["lead_created", "form_submitted", "lead_stage_changed", "manual", "schedule"]), toStage: z.string().optional(), templateKey: z.enum(TEMPLATES.map((t) => t.key) as [string, ...string[]]).optional(), steps: z.array(z.object({ type: z.string(), config: z.record(z.string(), z.unknown()).default({}) })).optional() }),
     summarize: (i) => `Automatisierung als Entwurf anlegen: ${i.name}`,
     run: async (ctx, i) => {
       const tpl = i.templateKey ? TEMPLATES.find((t) => t.key === i.templateKey) : undefined;

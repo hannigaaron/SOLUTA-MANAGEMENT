@@ -41,7 +41,7 @@ export default async function TeamPage() {
               <SubmitButton>Einladen</SubmitButton>
             </ActionForm>
           )}
-          <p className="mt-2 text-xs text-muted">Du erhältst einen Einladungslink zum Weitergeben. Ein automatischer Versand der Einladungsmail ist noch nicht eingebaut.</p>
+          <p className="mt-2 text-xs text-muted">Die Einladung geht per E-Mail raus, sobald der Versand (SMTP) eingerichtet ist. Sonst erhältst du den Link zum Weitergeben.</p>
         </Card>
       )}
       <section className="mt-8">
@@ -50,7 +50,7 @@ export default async function TeamPage() {
         {ctx.role === "owner" && (plan.maxWorkspaces > 1 ? (
           <ActionForm action={createWorkspaceAction} className="mt-3 flex gap-2"><input name="name" placeholder="Name des neuen Unternehmens" aria-label="Name des neuen Unternehmens" required className={inputCls} /><SubmitButton variant="secondary">Anlegen</SubmitButton></ActionForm>
         ) : <p className="mt-3 text-sm text-muted">Mehrere Unternehmen (Agentur-Modus) gibt es im Agency-Tarif. Dein Tarif {plan.name} erlaubt {plan.maxWorkspaces}.</p>)}
-        <p className="mt-2 text-xs text-muted">Jedes Unternehmen hat getrennte Daten, CRM, Automationen und Integrationen. Ein agenturweites Dashboard über alle Kunden ist noch nicht gebaut.</p>
+        <p className="mt-2 text-xs text-muted">Jedes Unternehmen hat getrennte Daten, CRM, Automationen und Integrationen.</p>
       </section>
     </div>
   );

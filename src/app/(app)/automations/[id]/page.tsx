@@ -34,7 +34,7 @@ export default async function AutomationPage({ params, searchParams }: { params:
       {error && <div className="mb-4"><Notice tone="danger">{error}</Notice></div>}
       {w.automationsPaused && <div className="mb-4"><Notice tone="warn">Alle Automationen sind pausiert (Not-Aus). Auch diese läuft erst nach „Alle fortsetzen“.</Notice></div>}
       {a.status !== "active" && <div className="mb-4"><Notice tone="neutral">Der Trockenlauf prüft alle Schritte mit deinem neuesten Lead, ohne etwas zu verändern oder zu senden. Echte Aktionen laufen erst nach „Aktivieren“.</Notice></div>}
-      <AutomationBuilder id={a.id} name={a.name} description={a.description ?? ""} triggerType={a.triggerType} toStage={String((a.triggerConfig as { toStage?: string }).toStage ?? "")} initialSteps={a.steps} actions={ACTION_META} readOnly={!write} />
+      <AutomationBuilder id={a.id} name={a.name} description={a.description ?? ""} triggerType={a.triggerType} schedule={a.triggerConfig as never} toStage={String((a.triggerConfig as { toStage?: string }).toStage ?? "")} initialSteps={a.steps} actions={ACTION_META} readOnly={!write} />
       <section className="mt-8">
         <h2 className="mb-3 text-sm font-semibold">Läufe</h2>
         {runs.length === 0 ? <p className="text-sm text-muted">Noch keine Läufe.</p> : <Card className="p-0"><ul className="divide-y divide-line">{runs.map(({ run }) => <li key={run.id}><Link href={`/automations/runs/${run.id}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm hover:bg-stone-50"><span className="text-muted">{fmtDate(run.createdAt, true)}{run.isTest ? " · Trockenlauf" : ""}</span><Badge tone={RUN_TONE[run.status]}>{RUN_LABEL[run.status]}</Badge></Link></li>)}</ul></Card>}

@@ -5,7 +5,8 @@ import { usageSummary } from "@/server/ai/usage";
 import { PLANS } from "@/lib/plans";
 import { Badge, Card, Field, inputCls, Notice, PageHeader, fmtDate, ButtonLink } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { deleteWorkspaceAction, saveProfileAction } from "@/app/actions";
+import { billingConfigured } from "@/server/billing";
+import { checkoutAction, portalAction, deleteWorkspaceAction, saveProfileAction } from "@/app/actions";
 import { can } from "@/lib/rbac";
 import { db, schema } from "@/db";
 import { eq } from "drizzle-orm";
@@ -38,8 +39,8 @@ export default async function SettingsPage() {
         <p className="text-sm">Aktueller Tarif: <strong>{usage.plan.name}</strong> ({usage.plan.priceEur} € / Monat)</p>
         <div className="mt-3"><div className="flex justify-between text-sm"><span>KI-Credits diesen Monat</span><span className="tabular-nums">{usage.used} / {usage.limit}</span></div><div className="mt-1 h-2 rounded bg-stone-100" role="progressbar" aria-valuenow={usage.percent} aria-valuemin={0} aria-valuemax={100}><div className={`h-2 rounded ${usage.percent >= 90 ? "bg-danger" : usage.percent >= 80 ? "bg-warn" : "bg-brand"}`} style={{ width: `${usage.percent}%` }} /></div>
           <p className="mt-1 text-xs text-muted">1 Credit entspricht 1.000 gewichteten Tokens (Eingabe zählt 1, Ausgabe zählt 5; schnelle Modelle ein Viertel). {usage.inputTokens.toLocaleString("de-DE")} Eingabe- und {usage.outputTokens.toLocaleString("de-DE")} Ausgabe-Tokens verbraucht. Zusatzkontingent: {org.extraAiCredits} Credits.</p></div>
-        <table className="mt-4 w-full text-sm"><thead><tr className="text-left text-xs uppercase text-muted"><th className="py-1">Tarif</th><th>Preis</th><th>Credits</th><th>Nutzer</th><th>Unternehmen</th></tr></thead><tbody>{Object.values(PLANS).map((pl) => <tr key={pl.key} className="border-t border-line"><td className="py-1.5">{pl.name}{pl.key === usage.plan.key && <Badge tone="brand">aktuell</Badge>}</td><td>{pl.priceEur} €</td><td>{pl.aiCreditsPerMonth}</td><td>{pl.maxSeats}</td><td>{pl.maxWorkspaces}</td></tr>)}</tbody></table>
-        <div className="mt-3"><Notice tone="neutral">Die Preise sind ein Vorschlag. Online-Abrechnung (Stripe Checkout, Rechnungen, Tarifwechsel per Klick) ist noch nicht eingebaut. Tarifwechsel erfolgen derzeit manuell durch den Betreiber. Siehe ROADMAP.md.</Notice></div>
+        <table className="mt-4 w-full text-sm"><thead><tr className="text-left text-xs uppercase text-muted"><th className="py-1">Tarif</th><th>Preis</th><th>Credits</th><th>Nutzer</th><th>Unternehmen</th><th></th></tr></thead><tbody>{Object.values(PLANS).map((pl) => <tr key={pl.key} className="border-t border-line"><td className="py-1.5">{pl.name}{pl.key === usage.plan.key && <Badge tone="brand">aktuell</Badge>}</td><td>{pl.priceEur} €</td><td>{pl.aiCreditsPerMonth}</td><td>{pl.maxSeats}</td><td>{pl.maxWorkspaces}</td><td>{billingConfigured(pl.key) && pl.key !== usage.plan.key && can(ctx.role, "billing:manage") && <ActionForm action={checkoutAction}><input type="hidden" name="plan" value={pl.key} /><SubmitButton variant="secondary">Wählen</SubmitButton></ActionForm>}</td></tr>)}</tbody></table>
+        <div className="mt-3">{billingConfigured() ? (can(ctx.role, "billing:manage") && org.stripeCustomerId && <ActionForm action={portalAction}><SubmitButton variant="secondary">Abo und Rechnungen verwalten</SubmitButton></ActionForm>) : <Notice tone="neutral">Online-Zahlung ist auf diesem Server noch nicht eingerichtet (Stripe-Schlüssel fehlen). Tarifwechsel macht bis dahin der Betreiber.</Notice>}</div>
       </Card>
       <Card title="Daten und Datenschutz">
         <p className="mb-3 text-sm text-muted">Export enthält alle Daten dieses Unternehmens als JSON (ohne Zugangsdaten). Löschen entfernt das Unternehmen mit allen Leads, Seiten und Protokollen endgültig. Einzelne Leads löscht du im CRM.</p>

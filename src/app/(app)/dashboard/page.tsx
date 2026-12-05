@@ -1,3 +1,4 @@
+import { RUN_LABEL } from "@/server/automations/meta";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { desc, eq, and } from "drizzle-orm";
@@ -78,7 +79,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </Card>
         <Card title="Automationen" action={<Link href="/automations" className="text-sm text-brand underline">Alle</Link>}>
           <p className="text-sm"><span className="text-2xl font-semibold tabular-nums">{m.activeAutomations}</span> aktiv von {autos.length}</p>
-          {lastRun ? <p className="mt-2 text-xs text-muted">Letzter Lauf: {fmtDate(lastRun.createdAt, true)} <Badge tone={lastRun.status === "failed" ? "danger" : lastRun.status === "succeeded" ? "ok" : "neutral"}>{lastRun.status}</Badge></p> : <p className="mt-2 text-xs text-muted">Noch keine Läufe.</p>}
+          {lastRun ? <p className="mt-2 text-xs text-muted">Letzter Lauf: {fmtDate(lastRun.createdAt, true)} <Badge tone={lastRun.status === "failed" ? "danger" : lastRun.status === "succeeded" ? "ok" : "neutral"}>{RUN_LABEL[lastRun.status] ?? lastRun.status}</Badge></p> : <p className="mt-2 text-xs text-muted">Noch keine Läufe.</p>}
           {w.automationsPaused && <p className="mt-2"><Badge tone="warn">Alle pausiert</Badge></p>}
         </Card>
 

@@ -3,6 +3,9 @@ import { eq, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { PLANS, type PlanKey } from "@/lib/plans";
 import { audit } from "@/lib/audit";
+import { assertCan } from "@/lib/rbac";
+import { UserError } from "@/lib/errors";
+import type { Ctx } from "@/lib/ctx";
 
 /** Prüft die Stripe-Signatur (Schema v1) mit Zeittoleranz. Gibt das geparste Event zurück oder wirft. */
 export function verifyStripeSignature(rawBody: string, header: string | null, secret: string, toleranceSec = 300, now = Date.now()) {
@@ -74,4 +77,55 @@ export async function handleStripeEvent(ev: StripeEvent): Promise<{ status: "pro
   await db.update(schema.webhookEvents).set({ processedAt: new Date() }).where(eq(schema.webhookEvents.id, inserted[0].id));
   await audit(null, { type: "system" }, `billing.${ev.type}`, "organization", org.id, { plan: set.plan, status: set.planStatus });
   return { status: "processed" };
+}
+
+// ───────── Stripe Checkout und Kundenportal (REST, ohne SDK) ─────────
+
+export function billingConfigured(plan?: PlanKey) {
+  if (!process.env.STRIPE_SECRET_KEY) return false;
+  return plan ? Boolean(process.env[`STRIPE_PRICE_${plan.toUpperCase()}`]) : true;
+}
+
+async function stripePost(path: string, params: Record<string, string>): Promise<Record<string, unknown>> {
+  const res = await fetch(`https://api.stripe.com/v1/${path}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`, "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(params),
+  });
+  const json = (await res.json()) as Record<string, unknown>;
+  if (!res.ok) throw new UserError("Stripe hat die Anfrage abgelehnt.", String((json.error as { message?: string } | undefined)?.message ?? res.status));
+  return json;
+}
+
+export async function createCheckoutUrl(ctx: Ctx, plan: PlanKey, baseUrl: string): Promise<string> {
+  assertCan(ctx.role, "billing:manage");
+  if (!billingConfigured(plan)) throw new UserError("Zahlung ist noch nicht eingerichtet.", "Der Betreiber muss STRIPE_SECRET_KEY und STRIPE_PRICE_" + plan.toUpperCase() + " setzen.");
+  const [org] = await db.select().from(schema.organizations).where(eq(schema.organizations.id, ctx.organizationId)).limit(1);
+  let customer = org.stripeCustomerId;
+  if (!customer) {
+    const c = await stripePost("customers", { name: org.name, "metadata[organization_id]": org.id });
+    customer = String(c.id);
+    await db.update(schema.organizations).set({ stripeCustomerId: customer }).where(eq(schema.organizations.id, org.id));
+  }
+  const s = await stripePost("checkout/sessions", {
+    mode: "subscription",
+    customer,
+    "line_items[0][price]": process.env[`STRIPE_PRICE_${plan.toUpperCase()}`]!,
+    "line_items[0][quantity]": "1",
+    "subscription_data[metadata][organization_id]": org.id,
+    "subscription_data[metadata][plan]": plan,
+    "metadata[organization_id]": org.id,
+    success_url: `${baseUrl}/settings?zahlung=ok`,
+    cancel_url: `${baseUrl}/settings?zahlung=abgebrochen`,
+  });
+  await audit(ctx.workspaceId, ctx.actor, "billing.checkout_started", "organization", org.id, { plan });
+  return String(s.url);
+}
+
+export async function createPortalUrl(ctx: Ctx, baseUrl: string): Promise<string> {
+  assertCan(ctx.role, "billing:manage");
+  const [org] = await db.select().from(schema.organizations).where(eq(schema.organizations.id, ctx.organizationId)).limit(1);
+  if (!billingConfigured() || !org.stripeCustomerId) throw new UserError("Es gibt noch kein Abo, das du verwalten könntest.");
+  const s = await stripePost("billing_portal/sessions", { customer: org.stripeCustomerId, return_url: `${baseUrl}/settings` });
+  return String(s.url);
 }

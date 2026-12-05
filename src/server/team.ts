@@ -41,8 +41,11 @@ export async function inviteMember(ctx: Ctx, emailRaw: string, role: Role) {
   const token = newToken(24);
   await db.insert(schema.invitations).values({ workspaceId: ctx.workspaceId, email: email.data, role, tokenHash: sha256(token), invitedBy: ctx.userId, expiresAt: new Date(Date.now() + 7 * 86400_000) });
   await audit(ctx.workspaceId, ctx.actor, "team.invited", "invitation", email.data, { role });
-  // Der Link wird dem Einladenden angezeigt. Automatischer Mailversand der Einladung ist nicht eingebaut.
-  return { token };
+  const [ws] = await db.select({ name: schema.workspaces.name }).from(schema.workspaces).where(eq(schema.workspaces.id, ctx.workspaceId)).limit(1);
+  const { sendSystemMail } = await import("@/server/mail");
+  const base = process.env.APP_URL || "http://localhost:3000";
+  const mail = await sendSystemMail(email.data, `Einladung zu ${ws.name} auf Soluta`, `Du wurdest zu ${ws.name} auf Soluta eingeladen.\n\nAnnehmen (7 Tage gültig, einmalig):\n${base}/invite/${token}`);
+  return { token, mailSent: mail.sent, mailReason: mail.reason };
 }
 
 export async function invitationInfo(token: string) {

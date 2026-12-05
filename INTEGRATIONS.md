@@ -7,7 +7,9 @@ Status ehrlich nach Stand des Codes.
 | Eigene Formulare und Landingpages | fertig, getestet | Leads mit Einwilligungsprotokoll |
 | SMTP-E-Mail | fertig, nicht gegen einen echten Server getestet | Zugang verschlüsselt pro Workspace oder SMTP_URL |
 | Anthropic (KI) | gebaut, nur mit Testmodell geprüft | braucht deinen Schlüssel |
-| Stripe Webhook | fertig, Signatur und Idempotenz getestet | Checkout und Portal fehlen |
+| Stripe Webhook | fertig, Signatur und Idempotenz getestet | |
+| Stripe Checkout und Kundenportal | gebaut, nicht gegen Stripe getestet | braucht STRIPE_SECRET_KEY und Preis-IDs |
+| Einladungs- und Reset-Mails | gebaut, mit Test-Transport geprüft | braucht SMTP_URL und MAIL_FROM |
 | Webhook-Schritt in Automationen | fertig, SSRF-Schutz getestet | |
 | Meta Ads, Google Ads | nicht gebaut | braucht Developer-Zugang und App-Prüfung |
 | Instagram, Facebook, LinkedIn Veröffentlichung | nicht gebaut | Texte werden kopiert und manuell markiert |

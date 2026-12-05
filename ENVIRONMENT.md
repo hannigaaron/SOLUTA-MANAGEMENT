@@ -16,5 +16,7 @@ Geheimnisse gehören nur in Umgebungsvariablen. Nie ins Frontend, nie ins Reposi
 | WORKER_IN_PROCESS | nein | true startet den Worker im Serverprozess |
 | CRON_SECRET | nein | Schutz für Cron-Endpunkte |
 | STRIPE_WEBHOOK_SECRET | nein | Signaturprüfung des Stripe-Webhooks |
+| STRIPE_SECRET_KEY | nein | schaltet Checkout und Kundenportal frei |
+| STRIPE_PRICE_STARTER, STRIPE_PRICE_PRO, STRIPE_PRICE_AGENCY | nein | Preis-IDs der Stripe-Produkte |
 
 Nur für Tests: ALLOW_PRIVATE_WEBHOOKS, JOB_BACKOFF_MS, BASE_URL, SHOTS_DIR. Setze sie nie in Produktion.

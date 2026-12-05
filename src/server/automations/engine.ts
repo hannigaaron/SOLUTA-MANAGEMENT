@@ -1,10 +1,11 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { enqueue, PermanentError, registerHandler, type Job } from "@/server/jobs";
+import { enqueue, PermanentError, registerHandler, registerTicker, type Job } from "@/server/jobs";
 import { systemCtx } from "@/server/accounts";
 import { audit } from "@/lib/audit";
 import { ACTIONS } from "./actions";
 import { startRun } from "./trigger";
+import { runDueSchedules } from "./schedule";
 import type { Ctx } from "@/lib/ctx";
 import { assertCan } from "@/lib/rbac";
 import { UserError } from "@/lib/errors";
@@ -139,7 +140,7 @@ export async function saveAutomation(
   input: { id?: string; name: string; description?: string; triggerType: string; triggerConfig?: Record<string, unknown>; steps: unknown; templateKey?: string; createdBy?: string },
 ) {
   assertCan(ctx.role, "automations:write");
-  if (!["lead_created", "form_submitted", "lead_stage_changed", "manual"].includes(input.triggerType)) throw new UserError("Unbekannter Auslöser.");
+  if (!["lead_created", "form_submitted", "lead_stage_changed", "manual", "schedule"].includes(input.triggerType)) throw new UserError("Unbekannter Auslöser.");
   const name = input.name.trim();
   if (!name) throw new UserError("Bitte gib der Automatisierung einen Namen.");
   const steps = validateSteps(input.steps);
@@ -183,8 +184,8 @@ export async function testAutomation(ctx: Ctx, id: string, leadId?: string) {
     const [l] = await db.select({ id: schema.leads.id }).from(schema.leads).where(eq(schema.leads.workspaceId, ctx.workspaceId)).orderBy(desc(schema.leads.createdAt)).limit(1);
     lid = l?.id;
   }
-  if (!lid) throw new UserError("Für einen Trockenlauf brauchst du mindestens einen Lead. Lege zuerst einen Lead im CRM an.");
-  const payload: Record<string, unknown> = { leadId: lid };
+  if (!lid && a.triggerType !== "schedule") throw new UserError("Für einen Trockenlauf brauchst du mindestens einen Lead. Lege zuerst einen Lead im CRM an.");
+  const payload: Record<string, unknown> = lid && a.triggerType !== "schedule" ? { leadId: lid } : {};
   const ids = await startRun(a, payload, `test:${randomUUID()}`, true);
   return ids[0];
 }
@@ -228,3 +229,5 @@ export async function setAutomationsPaused(ctx: Ctx, paused: boolean) {
   await db.update(schema.workspaces).set({ automationsPaused: paused }).where(eq(schema.workspaces.id, ctx.workspaceId));
   await audit(ctx.workspaceId, ctx.actor, paused ? "automations.paused_all" : "automations.resumed_all", "workspace", ctx.workspaceId);
 }
+
+registerTicker(() => runDueSchedules());

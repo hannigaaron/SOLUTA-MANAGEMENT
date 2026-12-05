@@ -1,4 +1,4 @@
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { hashPassword, newToken, sha256, verifyPassword } from "@/lib/crypto";
@@ -111,6 +111,7 @@ export async function listWorkspacesForUser(userId: string) {
       slug: schema.workspaces.slug,
       role: schema.memberships.role,
       organizationId: schema.workspaces.organizationId,
+      profile: schema.workspaces.profile,
       onboardingCompleted: schema.workspaces.onboardingCompleted,
     })
     .from(schema.memberships)
@@ -158,4 +159,32 @@ export async function createWorkspaceInOrg(ctx: Ctx, name: string) {
   });
   await audit(ws.id, ctx.actor, "workspace.created", "workspace", ws.id);
   return ws;
+}
+
+
+/** Fordert einen Reset an. Antwortet immer gleich, damit keine Adressen erraten werden können. */
+export async function requestPasswordReset(emailRaw: string, baseUrl: string): Promise<{ mailConfigured: boolean }> {
+  const email = emailRaw.trim().toLowerCase();
+  const { sendSystemMail } = await import("@/server/mail");
+  const configured = Boolean(process.env.SMTP_URL && process.env.MAIL_FROM);
+  const [user] = await db.select().from(schema.users).where(eq(schema.users.email, email)).limit(1);
+  if (!user) return { mailConfigured: configured };
+  const token = newToken(32);
+  await db.insert(schema.passwordResets).values({ userId: user.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + 60 * 60_000) });
+  await sendSystemMail(user.email, "Passwort zurücksetzen", `Hallo ${user.name},\n\nüber diesen Link setzt du dein Passwort zurück (60 Minuten gültig, einmalig):\n${baseUrl}/reset/${token}\n\nHast du das nicht angefordert, ignoriere diese Mail.`);
+  return { mailConfigured: configured };
+}
+
+export async function resetPassword(token: string, newPassword: string) {
+  if (newPassword.length < 10) throw new UserError("Das Passwort braucht mindestens 10 Zeichen.");
+  if (newPassword.length > 200) throw new UserError("Das Passwort ist zu lang.");
+  const hash = sha256(token);
+  const [row] = await db.select().from(schema.passwordResets).where(and(eq(schema.passwordResets.tokenHash, hash), gt(schema.passwordResets.expiresAt, new Date()))).limit(1);
+  if (!row || row.usedAt) throw new UserError("Der Link ist ungültig oder abgelaufen.", "Fordere einen neuen Link an.");
+  // atomar beanspruchen
+  const claimed = await db.update(schema.passwordResets).set({ usedAt: new Date() }).where(and(eq(schema.passwordResets.id, row.id), sql`${schema.passwordResets.usedAt} is null`)).returning({ id: schema.passwordResets.id });
+  if (!claimed[0]) throw new UserError("Der Link ist ungültig oder abgelaufen.");
+  await db.update(schema.users).set({ passwordHash: await hashPassword(newPassword) }).where(eq(schema.users.id, row.userId));
+  // alle Sitzungen beenden
+  await db.delete(schema.sessions).where(eq(schema.sessions.userId, row.userId));
 }

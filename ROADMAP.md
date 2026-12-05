@@ -2,18 +2,17 @@
 
 ## Gebaut
 
-Fundament, erster Geschäftsprozess, CRM, Funnels, Automationen, KI-Assistent mit Freigaben, Produkte und Agenten als Entwürfe, Dashboard, Teams und Rollen, Planlimits, Stripe-Webhook.
+Agentur-Dashboard, Zeitplan-Trigger, Passwort-Reset, Einladungs-Mails, Stripe Checkout (ungetestet gegen Stripe), Fundament, erster Geschäftsprozess, CRM, Funnels, Automationen, KI-Assistent mit Freigaben, Produkte und Agenten als Entwürfe, Dashboard, Teams und Rollen, Planlimits, Stripe-Webhook.
 
 ## Nicht gebaut, in dieser Reihenfolge empfohlen
 
 1. KI gegen die echte API prüfen, Prompts nachschärfen (braucht deinen Schlüssel)
-2. Stripe Checkout und Kundenportal
-3. Einladungs-E-Mails und Passwort-Reset (braucht SMTP)
-4. Zeitplan-Trigger und Wochenbericht
+2. Stripe Checkout und Reset/Einladungen gegen echte Konten prüfen
+3. Eigene Domains für Landingpages
 5. Eingehende Webhooks und Kalender-Anbindung
 6. Meta Ads und Google Ads über offizielle APIs, mit Freigabe für Budgets und Veröffentlichung
 7. Social-Veröffentlichung über offizielle APIs
-8. Agentur-Dashboard über mehrere Workspaces, White-Label, eigene Domains
+8. White-Label
 9. PDF-Export, E-Mail-Sequenzen, A/B-Tests für Landingpages
 10. Gemeinsamer Rate-Limit-Speicher für mehrere Instanzen
 

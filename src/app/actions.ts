@@ -7,7 +7,7 @@ import { safe, str, type ActionState } from "@/lib/action";
 import { UserError } from "@/lib/errors";
 import { rateLimit } from "@/lib/rate-limit";
 import { SESSION_COOKIE, WS_COOKIE, requireCtx, setSessionCookie, setWorkspaceCookie, getSession } from "@/lib/session";
-import { login, registerAccount, destroySession, createWorkspaceInOrg, buildCtx } from "@/server/accounts";
+import { requestPasswordReset, resetPassword, login, registerAccount, destroySession, createWorkspaceInOrg, buildCtx } from "@/server/accounts";
 import * as crm from "@/server/crm";
 import * as funnels from "@/server/funnels";
 import * as auto from "@/server/automations/engine";
@@ -33,6 +33,22 @@ export const loginAction = safe(async (_p: ActionState, fd: FormData) => {
   await setSessionCookie(r.session.token);
   const next = str(fd, "next");
   redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
+});
+
+export const forgotPasswordAction = safe(async (_p: ActionState, fd: FormData) => {
+  const ip = await clientIp();
+  if (!rateLimit(`forgot:${ip}`, 5, 60 * 60_000).ok) throw new UserError("Zu viele Anfragen. Bitte versuche es später erneut.");
+  const base = process.env.APP_URL || "http://localhost:3000";
+  const { mailConfigured } = await requestPasswordReset(str(fd, "email"), base);
+  return { ok: mailConfigured ? "Wenn ein Konto mit dieser Adresse existiert, ist eine E-Mail unterwegs." : "Der E-Mail-Versand ist auf diesem Server nicht eingerichtet. Der Betreiber muss SMTP_URL und MAIL_FROM setzen, dann funktioniert das Zurücksetzen." };
+});
+
+export const resetPasswordAction = safe(async (_p: ActionState, fd: FormData) => {
+  const ip = await clientIp();
+  if (!rateLimit(`reset:${ip}`, 10, 60 * 60_000).ok) throw new UserError("Zu viele Versuche. Bitte versuche es später erneut.");
+  if (str(fd, "password") !== str(fd, "password2")) throw new UserError("Die Passwörter stimmen nicht überein.");
+  await resetPassword(str(fd, "token"), str(fd, "password"));
+  redirect("/login?reset=1");
 });
 
 export const registerAction = safe(async (_p: ActionState, fd: FormData) => {
@@ -250,7 +266,7 @@ export const saveAutomationAction = safe(async (_p: ActionState, fd: FormData) =
   try { steps = JSON.parse(str(fd, "steps")); } catch { throw new UserError("Die Schritte konnten nicht gelesen werden."); }
   const toStage = str(fd, "toStage").trim();
   const id = str(fd, "id");
-  const a = await auto.saveAutomation(ctx, { id: id || undefined, name: str(fd, "name"), description: str(fd, "description"), triggerType: str(fd, "triggerType"), triggerConfig: toStage ? { toStage } : {}, steps });
+  const a = await auto.saveAutomation(ctx, { id: id || undefined, name: str(fd, "name"), description: str(fd, "description"), triggerType: str(fd, "triggerType"), triggerConfig: str(fd, "triggerType") === "schedule" ? { frequency: str(fd, "frequency") === "daily" ? "daily" : "weekly", weekday: Math.min(7, Math.max(1, Number(str(fd, "weekday")) || 1)), hour: Math.min(23, Math.max(0, Number(str(fd, "hour")) || 0)) } : toStage ? { toStage } : {}, steps });
   revalidatePath("/automations");
   if (!id) redirect(`/automations/${a.id}`);
   return { ok: "Automatisierung gespeichert. Teste sie mit einem Trockenlauf, bevor du sie aktivierst." };
@@ -423,10 +439,10 @@ export async function markNotificationsReadAction() {
 // ───────── Team ─────────
 export const inviteAction = safe(async (_p: ActionState, fd: FormData) => {
   const { ctx } = await requireCtx();
-  const { token } = await team.inviteMember(ctx, str(fd, "email"), str(fd, "role") as never);
+  const { token, mailSent, mailReason } = await team.inviteMember(ctx, str(fd, "email"), str(fd, "role") as never);
   const base = process.env.APP_URL || "http://localhost:3000";
   revalidatePath("/team");
-  return { ok: `Einladungslink (7 Tage gültig, einmalig): ${base}/invite/${token}` };
+  return { ok: mailSent ? `Einladung per E-Mail gesendet. Link zum Teilen (7 Tage gültig, einmalig): ${base}/invite/${token}` : `Einladung angelegt, aber nicht per E-Mail gesendet (${mailReason}). Gib diesen Link weiter (7 Tage gültig, einmalig): ${base}/invite/${token}` };
 });
 
 export const changeRoleAction = safe(async (_p: ActionState, fd: FormData) => {
@@ -472,3 +488,18 @@ export const deleteWorkspaceAction = safe(async (_p: ActionState, fd: FormData) 
   redirect(rest[0] ? "/dashboard" : "/login");
 });
 
+
+// ───────── Abo ─────────
+export const checkoutAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  const plan = str(fd, "plan");
+  if (!["starter", "pro", "agency"].includes(plan)) throw new UserError("Unbekannter Tarif.");
+  const { createCheckoutUrl } = await import("@/server/billing");
+  redirect(await createCheckoutUrl(ctx, plan as "starter" | "pro" | "agency", process.env.APP_URL || "http://localhost:3000"));
+});
+
+export const portalAction = safe(async () => {
+  const { ctx } = await requireCtx();
+  const { createPortalUrl } = await import("@/server/billing");
+  redirect(await createPortalUrl(ctx, process.env.APP_URL || "http://localhost:3000"));
+});

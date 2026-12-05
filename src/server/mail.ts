@@ -103,3 +103,18 @@ export async function updateDraft(ctx: Ctx, messageId: string, subject: string, 
   assertCan(ctx.role, "crm:write");
   await db.update(schema.outboundMessages).set({ subject: subject.slice(0, 300), body: body.slice(0, 20000) }).where(and(eq(schema.outboundMessages.id, messageId), eq(schema.outboundMessages.workspaceId, ctx.workspaceId), eq(schema.outboundMessages.status, "draft")));
 }
+
+
+/** Systemmails (Einladung, Passwort-Reset) über die Plattform-SMTP-Konfiguration (SMTP_URL, MAIL_FROM). */
+export async function sendSystemMail(to: string, subject: string, text: string): Promise<{ sent: boolean; reason?: string }> {
+  const url = process.env.SMTP_URL;
+  const from = process.env.MAIL_FROM;
+  const transporter = override ?? (url && from ? nodemailer.createTransport(url) : null);
+  if (!transporter) return { sent: false, reason: "Kein E-Mail-Versand eingerichtet (SMTP_URL und MAIL_FROM fehlen)." };
+  try {
+    await transporter.sendMail({ from: from ?? "test@soluta.local", to, subject, text });
+    return { sent: true };
+  } catch (e) {
+    return { sent: false, reason: e instanceof Error ? e.message : String(e) };
+  }
+}

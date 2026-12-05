@@ -2,13 +2,14 @@ import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { enqueue } from "@/server/jobs";
 
-export type TriggerType = "lead_created" | "form_submitted" | "lead_stage_changed" | "manual";
+export type TriggerType = "lead_created" | "form_submitted" | "lead_stage_changed" | "manual" | "schedule";
 
 export const TRIGGER_LABEL: Record<TriggerType, string> = {
   lead_created: "Neuer Lead",
   form_submitted: "Formular abgeschickt",
   lead_stage_changed: "Lead wechselt die Phase",
   manual: "Manuell gestartet",
+  schedule: "Nach Zeitplan",
 };
 
 /**

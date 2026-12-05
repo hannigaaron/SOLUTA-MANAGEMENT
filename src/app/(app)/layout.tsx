@@ -27,6 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/inbox", label: "Freigaben", icon: "✓", badge: pending + pendingActions },
   ];
   const bottom: NavItem[] = [
+    ...(plan.features.agency ? [{ href: "/agency", label: "Agentur", icon: "▦" }] : []),
     { href: "/team", label: workspaces.length > 1 || plan.features.agency ? "Team & Agentur" : "Team", icon: "☺" },
     { href: "/integrations", label: "Integrationen", icon: "⇄" },
     { href: "/settings", label: "Einstellungen", icon: "⚑" },
@@ -64,6 +65,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </details>
       </header>
+      {Boolean((active.profile as { demo?: boolean } | null)?.demo) && <div className="bg-amber-100 px-4 py-1.5 text-center text-xs font-medium text-amber-900">DEMO-MODUS: Alle Personen und Daten in diesem Unternehmen sind erfunden.</div>}
       <div className="flex flex-1">
         <Nav items={items} bottom={bottom} variant="desktop" />
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-8"><div className="mx-auto max-w-6xl">{children}</div></main>

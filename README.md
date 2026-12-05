@@ -10,7 +10,7 @@ Landingpage, Formular, Lead, CRM, Automation, Follow-up-Entwurf, Dashboard.
 Details zu Umfang und Lücken stehen in ROADMAP.md. Wichtig vorab:
 
 - Die KI-Funktionen sind nur mit einem skriptgesteuerten Testmodell getestet. Gegen die echte Anthropic API lief nichts. Das musst du mit deinem Schlüssel einmal prüfen.
-- Anzeigen (Meta, Google), Social-Veröffentlichung, OAuth-Integrationen, Stripe Checkout, Agentur-Dashboard, Zeitplan-Trigger, eigene Domains, Einladungs-E-Mails und PDF-Export sind nicht gebaut. Die Oberfläche kennzeichnet sie als "nicht verfügbar".
+- Anzeigen (Meta, Google), Social-Veröffentlichung, OAuth-Integrationen, eigene Domains und PDF-Export sind nicht gebaut. Stripe Checkout, Einladungs-E-Mails, Passwort-Reset und SMTP-Versand sind gebaut, aber nicht gegen echte Konten getestet. Die Oberfläche kennzeichnet sie als "nicht verfügbar".
 
 ## Funktionen
 
@@ -23,6 +23,9 @@ Details zu Umfang und Lücken stehen in ROADMAP.md. Wichtig vorab:
 - Marketing-Texte als Entwürfe, Produkt-Entwürfe, Agenten mit Anweisungen
 - E-Mail-Postausgang mit Freigabe. Versand nur mit SMTP.
 - Dashboard und Analytics nur aus echten Daten
+- Agentur-Dashboard über alle Kunden (Agency-Tarif)
+- Zeitplan-Auslöser (täglich oder wöchentlich, Zeitzone Berlin) mit Wochenbericht
+- Passwort-Reset und Einladungen per E-Mail
 - Pläne Starter 49, Pro 99, Agency 249 Euro mit KI-Kontingent
 - Stripe-Webhook mit Signaturprüfung und Idempotenz
 
@@ -37,6 +40,14 @@ npm run dev
 ```
 
 Öffne http://localhost:3000. Mehr in SETUP.md.
+
+## Demo ansehen
+
+```bash
+npx tsx scripts/seed-demo.ts
+```
+
+Login: demo@soluta.example, Passwort demo-passwort-2026. Das Konto ist im Agency-Tarif und trägt ein DEMO-Banner. Alle Personen sind erfunden. Die Daten laufen durch die echte Logik (Bewertung, Automationen, Queue).
 
 ## Dokumente
 

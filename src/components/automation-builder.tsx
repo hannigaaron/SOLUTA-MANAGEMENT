@@ -12,10 +12,11 @@ const TRIGGERS = [
   { key: "form_submitted", label: "Ein Formular wird abgeschickt" },
   { key: "lead_stage_changed", label: "Ein Lead wechselt die Phase" },
   { key: "manual", label: "Ich starte sie manuell auf einem Lead" },
+  { key: "schedule", label: "Nach Zeitplan (täglich oder wöchentlich)" },
 ];
 const OPT_LABEL: Record<string, string> = { draft: "Als Entwurf zur Freigabe", send: "Automatisch senden (nur mit Einwilligung und SMTP)", transactional: "Service-Nachricht", marketing: "Marketing (Einwilligung nötig)", equals: "ist gleich", not_equals: "ist nicht gleich", contains: "enthält", gte: "ist mindestens", is_true: "ist ja", is_false: "ist nein", stage: "Phase", source: "Quelle", category: "Kategorie", score: "Punktzahl", has_email: "Hat E-Mail", has_phone: "Hat Telefon", marketing_consent: "Marketing-Einwilligung" };
 
-export function AutomationBuilder({ id, name, description, triggerType, toStage, initialSteps, actions, readOnly }: { id?: string; name: string; description: string; triggerType: string; toStage: string; initialSteps: Step[]; actions: ActionMeta[]; readOnly: boolean }) {
+export function AutomationBuilder({ id, name, description, triggerType, toStage, schedule, initialSteps, actions, readOnly }: { id?: string; name: string; description: string; triggerType: string; toStage: string; schedule?: { frequency?: string; hour?: number; weekday?: number }; initialSteps: Step[]; actions: ActionMeta[]; readOnly: boolean }) {
   const [steps, setSteps] = useState<Step[]>(initialSteps);
   const [trigger, setTrigger] = useState(triggerType);
   const meta = (t: string) => actions.find((a) => a.type === t);
@@ -34,6 +35,14 @@ export function AutomationBuilder({ id, name, description, triggerType, toStage,
         <p className="mb-2 text-sm font-semibold">1. Wann soll es starten? (Auslöser)</p>
         <select name="triggerType" value={trigger} onChange={(e) => setTrigger(e.target.value)} className={inputCls} disabled={readOnly} aria-label="Auslöser">{TRIGGERS.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}</select>
         {trigger === "lead_stage_changed" && <label className="mt-3 block text-sm"><span className="mb-1 block font-medium">Nur wenn die neue Phase so heißt (optional)</span><input name="toStage" defaultValue={toStage} placeholder="z. B. Kunde gewonnen" className={inputCls} disabled={readOnly} /></label>}
+        {trigger === "schedule" && (
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            <label className="block text-sm"><span className="mb-1 block font-medium">Rhythmus</span><select name="frequency" defaultValue={schedule?.frequency ?? "weekly"} className={inputCls} disabled={readOnly}><option value="daily">Täglich</option><option value="weekly">Wöchentlich</option></select></label>
+            <label className="block text-sm"><span className="mb-1 block font-medium">Wochentag (bei wöchentlich)</span><select name="weekday" defaultValue={schedule?.weekday ?? 1} className={inputCls} disabled={readOnly}>{["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"].map((d, i) => <option key={d} value={i + 1}>{d}</option>)}</select></label>
+            <label className="block text-sm"><span className="mb-1 block font-medium">Ab Uhrzeit (Berlin)</span><input name="hour" type="number" min={0} max={23} defaultValue={schedule?.hour ?? 8} className={inputCls} disabled={readOnly} /></label>
+            <p className="text-xs text-muted sm:col-span-3">Zeitplan-Automationen haben keinen Lead. Nutze Schritte ohne Lead, z. B. Wochenbericht, Aufgabe, Benachrichtigung oder Webhook.</p>
+          </div>
+        )}
       </section>
       <section>
         <p className="mb-2 text-sm font-semibold">2. Was soll passieren? (Schritte, von oben nach unten)</p>

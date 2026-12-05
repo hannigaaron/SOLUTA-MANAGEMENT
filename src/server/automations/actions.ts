@@ -107,6 +107,23 @@ export const ACTIONS: Record<string, ActionDef> = {
       return { output: { recipients: members.length, title } };
     },
   },
+  weekly_summary: {
+    type: "weekly_summary",
+    label: "Wochenbericht senden",
+    description: "Schickt Inhabern und Admins eine Benachrichtigung mit echten Kennzahlen der letzten Tage (Leads, Kunden, Aufgaben, Fehler).",
+    needsLead: false,
+    fields: [],
+    async run(env) {
+      const { businessMetrics } = await import("@/server/metrics");
+      const m = await businessMetrics(env.ctx, "week");
+      const body = `Neue Leads: ${m.leads}. Neue Kunden: ${m.newCustomers}. Formular-Einsendungen: ${m.formSubmissions}. Offene Aufgaben: ${m.openTasks} (überfällig: ${m.overdueTasks}). Leads ohne Aktivität seit 7 Tagen: ${m.staleLeads7d}. Fehlgeschlagene Automatisierungen: ${m.failedAutomationRuns}. Entwürfe zur Freigabe: ${m.draftEmailsWaiting}.`;
+      const title = `Wochenbericht ${env.workspaceName}`;
+      if (env.dry) return { output: { preview: `${title}: ${body}` } };
+      const members = await db.select({ userId: schema.memberships.userId }).from(schema.memberships).where(and(eq(schema.memberships.workspaceId, env.ctx.workspaceId), inArray(schema.memberships.role, ["owner", "admin"])));
+      for (const mem of members) await db.insert(schema.notifications).values({ workspaceId: env.ctx.workspaceId, userId: mem.userId, title, body, href: "/analytics" });
+      return { output: { recipients: members.length, body } };
+    },
+  },
   send_email: {
     type: "send_email",
     label: "E-Mail vorbereiten oder senden",
