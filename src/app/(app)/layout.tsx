@@ -29,6 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const bottom: NavItem[] = [
     ...(plan.features.agency ? [{ href: "/agency", label: "Agentur", icon: "▦" }] : []),
     { href: "/team", label: workspaces.length > 1 || plan.features.agency ? "Team & Agentur" : "Team", icon: "☺" },
+    { href: "/domains", label: "Domains", icon: "◎" },
     { href: "/integrations", label: "Integrationen", icon: "⇄" },
     { href: "/settings", label: "Einstellungen", icon: "⚑" },
     { href: "/help", label: "Hilfe", icon: "?" },

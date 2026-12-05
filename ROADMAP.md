@@ -8,7 +8,7 @@ Agentur-Dashboard, Zeitplan-Trigger, Passwort-Reset, Einladungs-Mails, Stripe Ch
 
 1. KI gegen die echte API prüfen, Prompts nachschärfen (braucht deinen Schlüssel)
 2. Stripe Checkout und Reset/Einladungen gegen echte Konten prüfen
-3. Eigene Domains für Landingpages
+3. Automatische Zertifikate für Kundendomains im Hosting einrichten (Caddy, siehe SETUP.md)
 5. Eingehende Webhooks und Kalender-Anbindung
 6. Meta Ads und Google Ads über offizielle APIs, mit Freigabe für Budgets und Veröffentlichung
 7. Social-Veröffentlichung über offizielle APIs

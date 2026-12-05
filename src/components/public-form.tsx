@@ -16,7 +16,7 @@ export function PublicForm({ form, primary, interactive, workspaceSlug }: { form
       const res = await fetch(`/api/public/forms/${form.id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       const json = await res.json();
       if (!res.ok) return setState({ status: "error", message: json.error ?? "Das hat nicht geklappt. Bitte versuche es erneut." });
-      if (json.redirect) { window.location.href = `/p/${workspaceSlug}/${json.redirect}`; return; }
+      if (json.redirect) { window.location.href = window.location.pathname.startsWith("/p/") ? `/p/${workspaceSlug}/${json.redirect}` : `/${json.redirect}`; return; }
       setState({ status: "done", message: json.message });
     } catch {
       setState({ status: "error", message: "Keine Verbindung. Bitte prüfe dein Internet und versuche es erneut." });

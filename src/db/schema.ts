@@ -42,6 +42,22 @@ export const sessions = pgTable(
   (t) => [index("sessions_user_idx").on(t.userId)],
 );
 
+export const customDomains = pgTable(
+  "custom_domains",
+  {
+    id: id(),
+    workspaceId: workspaceRef(),
+    hostname: text("hostname").notNull().unique(),
+    verificationToken: text("verification_token").notNull(),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    /** Seite, die unter "/" der Domain gezeigt wird. */
+    homePageSlug: text("home_page_slug"),
+    lastCheckError: text("last_check_error"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("custom_domains_ws_idx").on(t.workspaceId)],
+);
+
 export const passwordResets = pgTable(
   "password_resets",
   {

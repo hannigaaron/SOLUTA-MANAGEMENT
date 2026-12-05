@@ -503,3 +503,37 @@ export const portalAction = safe(async () => {
   const { createPortalUrl } = await import("@/server/billing");
   redirect(await createPortalUrl(ctx, process.env.APP_URL || "http://localhost:3000"));
 });
+
+// ───────── Eigene Domains ─────────
+export const addDomainAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  const { addDomain } = await import("@/server/domains");
+  await addDomain(ctx, str(fd, "hostname"));
+  revalidatePath("/domains");
+  return { ok: "Domain angelegt. Trage jetzt die DNS-Einträge ein und klicke auf Prüfen." };
+});
+
+export const verifyDomainAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  const { verifyDomain } = await import("@/server/domains");
+  const r = await verifyDomain(ctx, str(fd, "id"));
+  revalidatePath("/domains");
+  if (!r.verified) throw new UserError(r.error ?? "Nicht verifiziert.");
+  return { ok: "Domain bestätigt. Sie liefert jetzt deine Seiten aus." };
+});
+
+export const domainHomeAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  const { setHomePage } = await import("@/server/domains");
+  await setHomePage(ctx, str(fd, "id"), str(fd, "slug"));
+  revalidatePath("/domains");
+  return { ok: "Startseite gespeichert." };
+});
+
+export const removeDomainAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  const { removeDomain } = await import("@/server/domains");
+  await removeDomain(ctx, str(fd, "id"));
+  revalidatePath("/domains");
+  return { ok: "Domain entfernt." };
+});

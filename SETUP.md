@@ -40,3 +40,29 @@ npm run start
 1. Registriere dich. Das Onboarding legt Workspace, Pipeline und eine erste Automation als Entwurf an.
 2. Trage in Einstellungen oder per Variable einen SMTP-Zugang ein, wenn E-Mails versendet werden sollen.
 3. Setze ANTHROPIC_API_KEY, um KI-Funktionen zu nutzen.
+
+## Eigene Domains
+
+Ablauf für Kunden: Domain unter Domains eintragen, CNAME und TXT-Eintrag beim Domain-Anbieter anlegen, Prüfen klicken. Erst mit bestätigtem TXT-Eintrag wird die Domain ausgeliefert.
+
+Du als Betreiber brauchst:
+
+1. Eine feste Zieladresse (z. B. cname.deine-plattform.de), die auf deinen Server zeigt. Setze sie als CUSTOM_DOMAIN_TARGET.
+2. HTTPS für beliebige Kundendomains. Mit Caddy geht das automatisch:
+
+```
+{
+  on_demand_tls {
+    ask http://localhost:3000/api/domains/check
+  }
+}
+https:// {
+  tls { on_demand }
+  reverse_proxy localhost:3000
+}
+```
+
+Der Endpunkt /api/domains/check antwortet nur für bestätigte Domains mit 200. Dadurch stellt Caddy nur für diese Zertifikate aus.
+3. APP_URL auf deine Plattform-Adresse setzen. Anfragen an andere Hostnamen gelten als Kundendomain.
+
+Nicht getestet: echtes DNS und echte Zertifikate. Die Verifizierung ist mit einem simulierten DNS-Resolver getestet.

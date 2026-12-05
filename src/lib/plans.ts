@@ -10,6 +10,7 @@ export type Plan = {
   aiCreditsPerMonth: number;
   maxActiveAutomations: number;
   maxFunnels: number;
+  maxCustomDomains: number;
   features: { agents: boolean; ads: boolean; team: boolean; agency: boolean };
 };
 
@@ -17,15 +18,15 @@ export type Plan = {
 export const PLANS: Record<PlanKey, Plan> = {
   starter: {
     key: "starter", name: "Starter", priceEur: 49, maxWorkspaces: 1, maxSeats: 1, aiCreditsPerMonth: 300,
-    maxActiveAutomations: 5, maxFunnels: 3, features: { agents: false, ads: false, team: false, agency: false },
+    maxActiveAutomations: 5, maxFunnels: 3, maxCustomDomains: 0, features: { agents: false, ads: false, team: false, agency: false },
   },
   pro: {
     key: "pro", name: "Pro", priceEur: 99, maxWorkspaces: 1, maxSeats: 5, aiCreditsPerMonth: 1500,
-    maxActiveAutomations: 30, maxFunnels: 20, features: { agents: true, ads: true, team: true, agency: false },
+    maxActiveAutomations: 30, maxFunnels: 20, maxCustomDomains: 3, features: { agents: true, ads: true, team: true, agency: false },
   },
   agency: {
     key: "agency", name: "Agency", priceEur: 249, maxWorkspaces: 15, maxSeats: 25, aiCreditsPerMonth: 6000,
-    maxActiveAutomations: 300, maxFunnels: 200, features: { agents: true, ads: true, team: true, agency: true },
+    maxActiveAutomations: 300, maxFunnels: 200, maxCustomDomains: 30, features: { agents: true, ads: true, team: true, agency: true },
   },
 };
 

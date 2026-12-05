@@ -13,6 +13,8 @@ Geheimnisse gehören nur in Umgebungsvariablen. Nie ins Frontend, nie ins Reposi
 | AI_MODEL_FAST | nein | Standard claude-haiku-5-5 |
 | SMTP_URL | nein | Standard-SMTP für den Versand, z. B. smtp://user:pass@host:587 |
 | MAIL_FROM | nein | Absenderadresse |
+| CUSTOM_DOMAIN_TARGET | nein | Zieladresse, auf die Kunden ihre CNAME zeigen lassen |
+| APP_HOSTS | nein | weitere Hostnamen der Plattform, kommagetrennt |
 | WORKER_IN_PROCESS | nein | true startet den Worker im Serverprozess |
 | CRON_SECRET | nein | Schutz für Cron-Endpunkte |
 | STRIPE_WEBHOOK_SECRET | nein | Signaturprüfung des Stripe-Webhooks |

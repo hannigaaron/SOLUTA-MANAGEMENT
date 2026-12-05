@@ -10,7 +10,7 @@ Landingpage, Formular, Lead, CRM, Automation, Follow-up-Entwurf, Dashboard.
 Details zu Umfang und Lücken stehen in ROADMAP.md. Wichtig vorab:
 
 - Die KI-Funktionen sind nur mit einem skriptgesteuerten Testmodell getestet. Gegen die echte Anthropic API lief nichts. Das musst du mit deinem Schlüssel einmal prüfen.
-- Anzeigen (Meta, Google), Social-Veröffentlichung, OAuth-Integrationen, eigene Domains und PDF-Export sind nicht gebaut. Stripe Checkout, Einladungs-E-Mails, Passwort-Reset und SMTP-Versand sind gebaut, aber nicht gegen echte Konten getestet. Die Oberfläche kennzeichnet sie als "nicht verfügbar".
+- Anzeigen (Meta, Google), Social-Veröffentlichung, OAuth-Integrationen, PDF-Export sind nicht gebaut. Eigene Domains sind gebaut, das HTTPS-Zertifikat muss dein Hosting liefern. Stripe Checkout, Einladungs-E-Mails, Passwort-Reset und SMTP-Versand sind gebaut, aber nicht gegen echte Konten getestet. Die Oberfläche kennzeichnet sie als "nicht verfügbar".
 
 ## Funktionen
 
@@ -25,6 +25,7 @@ Details zu Umfang und Lücken stehen in ROADMAP.md. Wichtig vorab:
 - Dashboard und Analytics nur aus echten Daten
 - Agentur-Dashboard über alle Kunden (Agency-Tarif)
 - Zeitplan-Auslöser (täglich oder wöchentlich, Zeitzone Berlin) mit Wochenbericht
+- Eigene Domains mit DNS-Verifizierung (ab Pro)
 - Passwort-Reset und Einladungen per E-Mail
 - Pläne Starter 49, Pro 99, Agency 249 Euro mit KI-Kontingent
 - Stripe-Webhook mit Signaturprüfung und Idempotenz
