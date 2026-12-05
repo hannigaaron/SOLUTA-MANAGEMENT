@@ -2,7 +2,7 @@
 
 ```bash
 npx tsc --noEmit        # Typen
-npm test                # 63 Tests (Vitest, echte Postgres-Datenbank soluta_test, wird bei jedem Lauf neu aufgebaut)
+npm test                # 65 Tests (Vitest, echte Postgres-Datenbank soluta_test, wird bei jedem Lauf neu aufgebaut)
 npm run build           # Produktions-Build
 npm run build && npm run start   # dann in zweitem Terminal:
 npm run test:e2e        # Browser-E2E mit Playwright
