@@ -2,7 +2,7 @@
 
 ```bash
 npx tsc --noEmit        # Typen
-npm test                # 54 Tests (Vitest, echte Postgres-Datenbank)
+npm test                # 63 Tests (Vitest, echte Postgres-Datenbank soluta_test, wird bei jedem Lauf neu aufgebaut)
 npm run build           # Produktions-Build
 npm run build && npm run start   # dann in zweitem Terminal:
 npm run test:e2e        # Browser-E2E mit Playwright
@@ -15,7 +15,7 @@ npm run test:e2e        # Browser-E2E mit Playwright
 
 ## Grenzen
 
-- KI-Tests nutzen ein skriptgesteuertes Modell. Die echte Anthropic API wurde nicht aufgerufen.
+- KI-Tests nutzen ein skriptgesteuertes Modell. Die echte Anthropic API wurde von Hand geprüft (Contentplan, Assistent mit Werkzeugen, erzwungener Tool-Call), aber nicht automatisiert.
 - SMTP-Versand wurde nicht gegen einen echten Server getestet.
 - Keine Lasttests. Keine Prüfung durch Dritte (Pentest).
 - Mobile Ansicht der öffentlichen Seite nur per Screenshot gesichtet.

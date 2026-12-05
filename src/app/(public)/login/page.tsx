@@ -23,6 +23,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </ActionForm>
       <p className="mt-4 text-sm"><Link href="/forgot" className="text-brand underline">Passwort vergessen?</Link></p>
       <p className="mt-4 text-sm text-muted">Noch kein Konto? <Link href="/register" className="font-medium text-brand underline">Jetzt starten</Link></p>
+      <p className="mt-8 flex gap-4 text-xs text-muted"><Link href="/legal/impressum" className="underline">Impressum</Link><Link href="/legal/datenschutz" className="underline">Datenschutz</Link></p>
     </main>
   );
 }

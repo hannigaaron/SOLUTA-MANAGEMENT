@@ -1,0 +1,19 @@
+{
+	# Zertifikate für Kundendomains nur ausstellen, wenn die App die Domain als verifiziert bestätigt.
+	on_demand_tls {
+		ask http://app:3000/api/domains/check
+	}
+}
+
+# Die Plattform selbst
+{$DOMAIN} {
+	reverse_proxy app:3000
+}
+
+# Alle übrigen Hostnamen (verifizierte Kundendomains)
+https:// {
+	tls {
+		on_demand
+	}
+	reverse_proxy app:3000
+}

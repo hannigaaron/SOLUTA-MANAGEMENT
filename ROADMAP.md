@@ -4,17 +4,18 @@
 
 Agentur-Dashboard, Zeitplan-Trigger, Passwort-Reset, Einladungs-Mails, Stripe Checkout (ungetestet gegen Stripe), Fundament, erster Geschäftsprozess, CRM, Funnels, Automationen, KI-Assistent mit Freigaben, Produkte und Agenten als Entwürfe, Dashboard, Teams und Rollen, Planlimits, Stripe-Webhook.
 
+Zusätzlich gebaut: KI gegen die echte API geprüft (Contentplan, Assistent), Fallback für Modelle ohne erzwungenen Tool-Call, gemeinsames Rate-Limit in Postgres, eingehender Lead-Webhook, Rechtsseiten als Vorlagen, Docker-Compose-Setup mit Caddy und Health-Endpunkt.
+
 ## Nicht gebaut, in dieser Reihenfolge empfohlen
 
-1. KI gegen die echte API prüfen, Prompts nachschärfen (braucht deinen Schlüssel)
-2. Stripe Checkout und Reset/Einladungen gegen echte Konten prüfen
-3. Automatische Zertifikate für Kundendomains im Hosting einrichten (Caddy, siehe SETUP.md)
-5. Eingehende Webhooks und Kalender-Anbindung
-6. Meta Ads und Google Ads über offizielle APIs, mit Freigabe für Budgets und Veröffentlichung
-7. Social-Veröffentlichung über offizielle APIs
-8. White-Label
-9. PDF-Export, E-Mail-Sequenzen, A/B-Tests für Landingpages
-10. Gemeinsamer Rate-Limit-Speicher für mehrere Instanzen
+1. Stripe Checkout und Reset/Einladungen gegen echte Konten prüfen (braucht deine Zugänge)
+2. Docker-Compose-Setup auf einem echten Server starten, Zertifikate für Kundendomains prüfen (braucht Server und Domain)
+3. Rechtstexte anwaltlich prüfen lassen und LEGAL_* Variablen setzen
+4. Kalender-Anbindung per OAuth
+5. Meta Ads und Google Ads über offizielle APIs, mit Freigabe für Budgets und Veröffentlichung
+6. Social-Veröffentlichung über offizielle APIs
+7. White-Label
+8. PDF-Export, E-Mail-Sequenzen, A/B-Tests für Landingpages
 
 ## Was du liefern musst
 

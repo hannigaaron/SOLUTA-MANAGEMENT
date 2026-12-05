@@ -55,8 +55,18 @@
 
 ## Öffentliche Formulare
 
-- Honeypot-Feld, Rate-Limit im Speicher, Einwilligungsprotokoll, Lead-Upsert per E-Mail.
-- Das Rate-Limit gilt pro Serverinstanz. Bei mehreren Instanzen braucht es einen gemeinsamen Speicher.
+- Honeypot-Feld, Rate-Limit, Einwilligungsprotokoll, Lead-Upsert per E-Mail.
+- Das Rate-Limit liegt in Postgres (Tabelle rate_limits, atomarer Upsert) und gilt damit für alle Instanzen. Fällt die Datenbank aus, greift ein Limiter im Speicher.
+
+## Eingehende Webhooks
+
+- POST /api/webhooks/leads/[workspaceId] mit Header Authorization: Bearer TOKEN legt Leads an (Upsert per E-Mail).
+- Der Token wird einmal angezeigt, gespeichert wird nur sha256. Neuer Token macht den alten ungültig. Vergleich mit timingSafeEqual.
+- Limits: 300 Anfragen pro Minute und IP, 120 pro Minute und Workspace. Eine Einwilligung zählt nur, wenn der Sender consent: true meldet. Sie wird als Quelle "webhook" protokolliert.
+
+## Rechtsseiten
+
+- /legal/impressum, /legal/datenschutz, /legal/nutzungsbedingungen. Betreiberdaten kommen aus LEGAL_* Variablen. Datenschutz und Nutzungsbedingungen sind Vorlagen und müssen anwaltlich geprüft werden.
 
 ## E-Mail
 
