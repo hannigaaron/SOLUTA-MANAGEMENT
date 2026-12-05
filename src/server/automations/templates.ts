@@ -1,0 +1,77 @@
+import type { AutomationStep } from "@/db/schema";
+import type { TriggerType } from "./trigger";
+
+export type AutomationTemplate = {
+  key: string;
+  name: string;
+  description: string;
+  trigger: TriggerType;
+  triggerConfig?: Record<string, unknown>;
+  steps: Omit<AutomationStep, "id">[];
+  /** Was für den vollen Nutzen eingerichtet sein sollte (kein Muss für die Ausführung) */
+  needs?: string[];
+};
+
+/** Alle Vorlagen sind mit den vorhandenen Aktionen tatsächlich ausführbar. */
+export const TEMPLATES: AutomationTemplate[] = [
+  {
+    key: "new_lead",
+    name: "Neuer Lead: erfassen, bewerten, benachrichtigen",
+    description: "Bewertet jeden neuen Lead, legt eine Rückruf-Aufgabe an, benachrichtigt dich und bereitet eine Willkommens-E-Mail zur Freigabe vor.",
+    trigger: "lead_created",
+    needs: ["E-Mail-Versand (für das tatsächliche Senden nach Freigabe)"],
+    steps: [
+      { type: "categorize_lead", config: {} },
+      { type: "notify", config: { title: "Neuer Lead: {{lead.name}}", body: "Quelle: {{lead.source}}" } },
+      { type: "create_task", config: { title: "{{lead.name}} kontaktieren", dueInDays: 1 } },
+      { type: "send_email", config: { mode: "draft", purpose: "transactional", subject: "Danke für deine Anfrage, {{lead.first_name}}", body: "Hallo {{lead.first_name}},\n\nvielen Dank für deine Anfrage bei {{workspace.name}}. Ich melde mich in Kürze persönlich bei dir.\n\nBeste Grüße\n{{workspace.name}}" } },
+    ],
+  },
+  {
+    key: "lead_followup",
+    name: "Lead-Follow-up nach 2 Tagen",
+    description: "Wenn ein Lead nach 2 Tagen noch in der Phase „Neuer Lead“ steht, erhält er eine Erinnerungs-Aufgabe und du eine Benachrichtigung.",
+    trigger: "lead_created",
+    steps: [
+      { type: "wait", config: { minutes: 2880 } },
+      { type: "condition", config: { field: "stage", op: "equals", value: "Neuer Lead" } },
+      { type: "create_task", config: { title: "Follow-up bei {{lead.name}}: noch keine Reaktion", dueInDays: 0 } },
+      { type: "notify", config: { title: "Follow-up fällig: {{lead.name}}", body: "Seit 2 Tagen keine Phase erreicht." } },
+      { type: "send_email", config: { mode: "draft", purpose: "transactional", subject: "Kurze Nachfrage, {{lead.first_name}}", body: "Hallo {{lead.first_name}},\n\nich wollte kurz nachhaken, ob du noch Fragen zu deiner Anfrage hast.\n\nBeste Grüße\n{{workspace.name}}" } },
+    ],
+  },
+  {
+    key: "new_customer",
+    name: "Neuer Kunde: Onboarding starten",
+    description: "Sobald ein Lead in „Kunde gewonnen“ landet: Onboarding-Aufgabe, Willkommens-E-Mail als Entwurf, Benachrichtigung.",
+    trigger: "lead_stage_changed",
+    triggerConfig: { toStage: "Kunde gewonnen" },
+    steps: [
+      { type: "add_note", config: { text: "Onboarding gestartet." } },
+      { type: "create_task", config: { title: "Onboarding-Gespräch mit {{lead.name}} planen", dueInDays: 2 } },
+      { type: "send_email", config: { mode: "draft", purpose: "transactional", subject: "Willkommen bei {{workspace.name}}, {{lead.first_name}}", body: "Hallo {{lead.first_name}},\n\nschön, dass du dabei bist! Die nächsten Schritte schicke ich dir in Kürze.\n\nBeste Grüße\n{{workspace.name}}" } },
+      { type: "notify", config: { title: "Neuer Kunde: {{lead.name}}", body: "Onboarding-Aufgabe wurde erstellt." } },
+    ],
+  },
+  {
+    key: "feedback_request",
+    name: "Feedback anfordern (14 Tage nach Kaufabschluss)",
+    description: "14 Tage nach „Kunde gewonnen“ wird eine Feedback-E-Mail als Entwurf vorbereitet.",
+    trigger: "lead_stage_changed",
+    triggerConfig: { toStage: "Kunde gewonnen" },
+    steps: [
+      { type: "wait", config: { minutes: 20160 } },
+      { type: "send_email", config: { mode: "draft", purpose: "transactional", subject: "Wie läuft es, {{lead.first_name}}?", body: "Hallo {{lead.first_name}},\n\nich würde mich über ein kurzes Feedback zu unserer Zusammenarbeit freuen. Was läuft gut, was können wir besser machen?\n\nDanke dir!\n{{workspace.name}}" } },
+    ],
+  },
+  {
+    key: "form_notify",
+    name: "Kontaktformular: sofort benachrichtigen",
+    description: "Bei jeder Formular-Einsendung bekommst du eine Benachrichtigung und der Lead die Kategorie nach Regeln.",
+    trigger: "form_submitted",
+    steps: [
+      { type: "categorize_lead", config: {} },
+      { type: "notify", config: { title: "Neue Anfrage über Formular: {{lead.name}}", body: "{{lead.email}}" } },
+    ],
+  },
+];
