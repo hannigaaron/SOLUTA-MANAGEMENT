@@ -1,0 +1,27 @@
+# Roadmap
+
+## Gebaut
+
+Fundament, erster Geschäftsprozess, CRM, Funnels, Automationen, KI-Assistent mit Freigaben, Produkte und Agenten als Entwürfe, Dashboard, Teams und Rollen, Planlimits, Stripe-Webhook.
+
+## Nicht gebaut, in dieser Reihenfolge empfohlen
+
+1. KI gegen die echte API prüfen, Prompts nachschärfen (braucht deinen Schlüssel)
+2. Stripe Checkout und Kundenportal
+3. Einladungs-E-Mails und Passwort-Reset (braucht SMTP)
+4. Zeitplan-Trigger und Wochenbericht
+5. Eingehende Webhooks und Kalender-Anbindung
+6. Meta Ads und Google Ads über offizielle APIs, mit Freigabe für Budgets und Veröffentlichung
+7. Social-Veröffentlichung über offizielle APIs
+8. Agentur-Dashboard über mehrere Workspaces, White-Label, eigene Domains
+9. PDF-Export, E-Mail-Sequenzen, A/B-Tests für Landingpages
+10. Gemeinsamer Rate-Limit-Speicher für mehrere Instanzen
+
+## Was du liefern musst
+
+- ANTHROPIC_API_KEY
+- SMTP-Zugang und Absenderdomain mit SPF und DKIM
+- Stripe-Konto, Produkte und Webhook-Secret
+- Hosting und Domain, HTTPS
+- Rechtliches: Impressum, Datenschutzerklärung, AV-Vertrag, Einwilligungstexte, Prüfung durch Anwalt
+- Developer-Zugänge für Meta und Google, falls Ads gewünscht sind

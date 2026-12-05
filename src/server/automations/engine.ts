@@ -183,7 +183,8 @@ export async function testAutomation(ctx: Ctx, id: string, leadId?: string) {
     const [l] = await db.select({ id: schema.leads.id }).from(schema.leads).where(eq(schema.leads.workspaceId, ctx.workspaceId)).orderBy(desc(schema.leads.createdAt)).limit(1);
     lid = l?.id;
   }
-  const payload: Record<string, unknown> = lid ? { leadId: lid } : {};
+  if (!lid) throw new UserError("Für einen Trockenlauf brauchst du mindestens einen Lead. Lege zuerst einen Lead im CRM an.");
+  const payload: Record<string, unknown> = { leadId: lid };
   const ids = await startRun(a, payload, `test:${randomUUID()}`, true);
   return ids[0];
 }

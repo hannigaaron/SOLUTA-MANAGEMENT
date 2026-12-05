@@ -133,13 +133,17 @@ export async function updatePage(ctx: Ctx, pageId: string, patch: { title?: stri
 
 export async function setPublished(ctx: Ctx, pageId: string, published: boolean) {
   assertCan(ctx.role, "funnels:write");
-  await db.update(schema.pages).set({ published }).where(and(eq(schema.pages.id, pageId), eq(schema.pages.workspaceId, ctx.workspaceId)));
+  const [page] = await db.update(schema.pages).set({ published }).where(and(eq(schema.pages.id, pageId), eq(schema.pages.workspaceId, ctx.workspaceId))).returning();
+  // Die Dankesseite eines Funnels folgt der Landingpage, sonst führt die Weiterleitung nach dem Absenden ins Leere.
+  if (page?.kind === "landing" && page.funnelId) {
+    await db.update(schema.pages).set({ published }).where(and(eq(schema.pages.funnelId, page.funnelId), eq(schema.pages.workspaceId, ctx.workspaceId), eq(schema.pages.kind, "thanks")));
+  }
   await audit(ctx.workspaceId, ctx.actor, published ? "page.published" : "page.unpublished", "page", pageId);
 }
 
 // ───────────── Öffentlicher Bereich ─────────────
 
-export async function getPublicPage(workspaceSlug: string, pageSlug: string) {
+export async function getPublicPage(workspaceSlug: string, pageSlug: string, countView = true) {
   const [row] = await db
     .select({ page: schema.pages, workspace: { id: schema.workspaces.id, name: schema.workspaces.name, slug: schema.workspaces.slug } })
     .from(schema.pages)
@@ -149,7 +153,7 @@ export async function getPublicPage(workspaceSlug: string, pageSlug: string) {
   if (!row) return null;
   const formIds = row.page.blocks.filter((b): b is Extract<Block, { type: "form" }> => b.type === "form").map((b) => b.formId);
   const forms = formIds.length ? await db.select().from(schema.forms).where(and(eq(schema.forms.workspaceId, row.workspace.id), inArray(schema.forms.id, formIds))) : [];
-  await db.update(schema.pages).set({ views: sql`${schema.pages.views} + 1` }).where(eq(schema.pages.id, row.page.id));
+  if (countView) await db.update(schema.pages).set({ views: sql`${schema.pages.views} + 1` }).where(eq(schema.pages.id, row.page.id));
   return { ...row, forms };
 }
 

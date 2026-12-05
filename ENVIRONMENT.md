@@ -1,0 +1,20 @@
+# Umgebungsvariablen
+
+Geheimnisse gehören nur in Umgebungsvariablen. Nie ins Frontend, nie ins Repository.
+
+| Variable | Pflicht | Zweck |
+|---|---|---|
+| DATABASE_URL | ja | Postgres-Verbindung |
+| ENCRYPTION_KEY | ja | 32 Byte base64. Verschlüsselt Integrations-Zugangsdaten |
+| SESSION_SECRET | ja | Geheimnis für Sitzungen |
+| APP_URL | ja | öffentliche Basis-URL |
+| ANTHROPIC_API_KEY | nein | schaltet KI-Funktionen frei |
+| AI_MODEL | nein | Standard claude-sonnet-5-5 |
+| AI_MODEL_FAST | nein | Standard claude-haiku-5-5 |
+| SMTP_URL | nein | Standard-SMTP für den Versand, z. B. smtp://user:pass@host:587 |
+| MAIL_FROM | nein | Absenderadresse |
+| WORKER_IN_PROCESS | nein | true startet den Worker im Serverprozess |
+| CRON_SECRET | nein | Schutz für Cron-Endpunkte |
+| STRIPE_WEBHOOK_SECRET | nein | Signaturprüfung des Stripe-Webhooks |
+
+Nur für Tests: ALLOW_PRIVATE_WEBHOOKS, JOB_BACKOFF_MS, BASE_URL, SHOTS_DIR. Setze sie nie in Produktion.

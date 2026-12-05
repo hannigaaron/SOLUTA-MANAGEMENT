@@ -56,6 +56,8 @@ describe("End-to-End: Landingpage → Formular → Lead → Automatisierung → 
     const { landing, form } = await createFunnelWithPages(t.ctx, { name: "Coaching Anfrage", landingTitle: "Coaching", offer: "4 Monate Coaching", audience: "Unternehmer" });
     expect(await getPublicPage(t.ctx.workspaceId, landing.slug)).toBeNull(); // unveröffentlicht
     await setPublished(t.ctx, landing.id, true);
+    const thanks = (await db.select().from(schema.pages).where(eq(schema.pages.funnelId, landing.funnelId!))).find((p) => p.kind === "thanks")!;
+    expect(thanks.published).toBe(true); // Dankesseite folgt der Landingpage
     const pub = await getPublicPage((await db.select().from(schema.workspaces).where(eq(schema.workspaces.id, t.workspaceId)))[0].slug, landing.slug);
     expect(pub?.forms[0].id).toBe(form.id);
 
