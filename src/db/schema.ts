@@ -573,6 +573,17 @@ export const webhookEvents = pgTable(
 
 // ───────────── Dropshipping: Produkt-Tests ─────────────
 
+export const shopSuppliers = pgTable("shop_suppliers", {
+  id: id(),
+  workspaceId: workspaceRef(),
+  name: text("name").notNull(),
+  contact: text("contact"),
+  url: text("url"),
+  leadTimeDays: integer("lead_time_days"),
+  notes: text("notes"),
+  createdAt: createdAt(),
+});
+
 export const shopProducts = pgTable(
   "shop_products",
   {
@@ -596,6 +607,9 @@ export const shopProducts = pgTable(
     testBudgetCents: integer("test_budget_cents").notNull().default(15000),
     testDays: integer("test_days").notNull().default(7),
     startedAt: timestamp("started_at", { withTimezone: true }),
+    /** Shopify: SKU, Produkt-ID oder exakter Produkttitel. Damit ordnet der Abgleich Bestellpositionen zu. */
+    shopifyRef: text("shopify_ref"),
+    supplierId: uuid("supplier_id").references(() => shopSuppliers.id, { onDelete: "set null" }),
     /** Antworten des Produkt-Checks: Frage-Schlüssel zu ja oder nein. */
     checks: jsonb("checks").$type<Record<string, string>>().notNull().default({}),
     /** Von der KI erzeugte Textentwürfe. */
@@ -632,7 +646,71 @@ export const shopOrders = pgTable(
     grossCents: integer("gross_cents").notNull(),
     refundCents: integer("refund_cents").notNull().default(0),
     source: text("source").notNull().default("manual"), // manual | csv
+    /** Abwicklung: new | ordered | shipped | delivered | problem */
+    fulfillment: text("fulfillment").notNull().default("new"),
+    trackingNo: text("tracking_no"),
+    supplierOrderedOn: date("supplier_ordered_on", { mode: "string" }),
+    shippedOn: date("shipped_on", { mode: "string" }),
+    deliveredOn: date("delivered_on", { mode: "string" }),
+    /** Tatsächliche Kosten beim Lieferanten für diese Bestellung inklusive Versand. Leer heißt: Plankosten des Produkts. */
+    supplierCostCents: integer("supplier_cost_cents"),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("shop_orders_ext_uq").on(t.workspaceId, t.externalId), index("shop_orders_product_idx").on(t.productId, t.orderedAt)],
+);
+
+export const shopTickets = pgTable(
+  "shop_tickets",
+  {
+    id: id(),
+    workspaceId: workspaceRef(),
+    orderId: uuid("order_id").references(() => shopOrders.id, { onDelete: "set null" }),
+    subject: text("subject").notNull(),
+    note: text("note"),
+    status: text("status").notNull().default("open"), // open | done
+    dueOn: date("due_on", { mode: "string" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("shop_tickets_ws_idx").on(t.workspaceId, t.status)],
+);
+
+/** Laufende Kosten ohne Bezug zu einem Produkt, zum Beispiel Shop-System, Tools, Domain. */
+export const shopCosts = pgTable("shop_costs", {
+  id: id(),
+  workspaceId: workspaceRef(),
+  name: text("name").notNull(),
+  amountCents: integer("amount_cents").notNull(),
+  kind: text("kind").notNull().default("monthly"), // monthly | once
+  /** Erster Monat der Kosten, immer der 1. des Monats. Bei einmalig der Monat der Zahlung. */
+  startMonth: date("start_month", { mode: "string" }).notNull(),
+  endMonth: date("end_month", { mode: "string" }),
+  createdAt: createdAt(),
+});
+
+export const shopCreatives = pgTable("shop_creatives", {
+  id: id(),
+  workspaceId: workspaceRef(),
+  productId: uuid("product_id").notNull().references(() => shopProducts.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  kind: text("kind").notNull().default("video"), // video | image | text
+  hook: text("hook"),
+  status: text("status").notNull().default("idea"), // idea | produced | live | paused | winner | loser
+  notes: text("notes"),
+  createdAt: createdAt(),
+});
+
+/** Zugangsschlüssel für externe Programme, zum Beispiel Claude über MCP. Nur der Hash wird gespeichert. */
+export const apiTokens = pgTable(
+  "api_tokens",
+  {
+    id: id(),
+    workspaceId: workspaceRef(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("api_tokens_hash_uq").on(t.tokenHash)],
 );

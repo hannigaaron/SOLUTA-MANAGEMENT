@@ -11,6 +11,7 @@ import { createDraft, approveAndSend } from "@/server/mail";
 import { TEMPLATES } from "@/server/automations/templates";
 import { getAutomation } from "@/server/automations/engine";
 import { businessMetrics } from "@/server/metrics";
+import { SHOP_TOOLS } from "./shop-tools";
 
 export type ToolKind = "inform" | "prepare" | "execute";
 
@@ -183,6 +184,7 @@ export const TOOLS: ToolDef[] = [
     summarize: (i) => `Automatisierung ${i.automationId} löschen`,
     run: async (ctx, i) => { if (!(await getAutomation(ctx, i.automationId))) return { error: "Nicht gefunden." }; await deleteAutomation(ctx, i.automationId); return { ok: true }; },
   }),
+  ...SHOP_TOOLS,
 ];
 
 export const TOOL_BY_NAME = new Map(TOOLS.map((t) => [t.name, t]));

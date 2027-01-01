@@ -33,7 +33,7 @@ export const loginAction = safe(async (_p: ActionState, fd: FormData) => {
   const r = await login(str(fd, "email"), str(fd, "password"));
   await setSessionCookie(r.session.token);
   const next = str(fd, "next");
-  redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
+  redirect(next.startsWith("/") && !next.startsWith("//") && !(isShopEdition() && next === "/dashboard") ? next : homePath());
 });
 
 export const forgotPasswordAction = safe(async (_p: ActionState, fd: FormData) => {
@@ -59,7 +59,7 @@ export const registerAction = safe(async (_p: ActionState, fd: FormData) => {
   const r = await registerAccount({ name: str(fd, "name"), email: str(fd, "email"), password: str(fd, "password"), workspaceName: str(fd, "workspaceName") });
   await setSessionCookie(r.session.token);
   await setWorkspaceCookie(r.workspaceId);
-  redirect("/onboarding");
+  redirect(isShopEdition() ? "/shop" : "/onboarding");
 });
 
 export async function logoutAction() {
@@ -75,14 +75,14 @@ export async function switchWorkspaceAction(fd: FormData) {
   const s = await requireCtx();
   const id = str(fd, "workspaceId");
   if (await buildCtx(s.user.id, id)) await setWorkspaceCookie(id);
-  redirect("/dashboard");
+  redirect(homePath());
 }
 
 export const createWorkspaceAction = safe(async (_p: ActionState, fd: FormData) => {
   const { ctx } = await requireCtx();
   const w = await createWorkspaceInOrg(ctx, str(fd, "name"));
   await setWorkspaceCookie(w.id);
-  redirect("/onboarding");
+  redirect(isShopEdition() ? "/shop" : "/onboarding");
 });
 
 export const acceptInviteAction = safe(async (_p: ActionState, fd: FormData) => {
@@ -96,7 +96,7 @@ export const acceptInviteAction = safe(async (_p: ActionState, fd: FormData) => 
     await setSessionCookie(r.session.token);
     await setWorkspaceCookie(r.workspaceId);
   }
-  redirect("/dashboard");
+  redirect(homePath());
 });
 
 // ───────── Onboarding / Profil ─────────
@@ -493,7 +493,7 @@ export const deleteWorkspaceAction = safe(async (_p: ActionState, fd: FormData) 
   await ws.deleteWorkspace(ctx, str(fd, "confirm"));
   const rest = workspaces.filter((w) => w.id !== ctx.workspaceId);
   if (rest[0]) await setWorkspaceCookie(rest[0].id);
-  redirect(rest[0] ? "/dashboard" : "/login");
+  redirect(rest[0] ? homePath() : "/login");
 });
 
 
@@ -548,10 +548,11 @@ export const removeDomainAction = safe(async (_p: ActionState, fd: FormData) => 
 
 // ───────── Shop: Produkt-Tests ─────────
 import * as shop from "@/server/shop";
+import { isShopEdition, homePath } from "@/lib/edition";
 
 function shopProductInput(fd: FormData): shop.ProductInput {
   return {
-    id: str(fd, "id") || undefined, name: str(fd, "name"), supplierUrl: str(fd, "supplierUrl"), notes: str(fd, "notes"),
+    id: str(fd, "id") || undefined, name: str(fd, "name"), supplierUrl: str(fd, "supplierUrl"), notes: str(fd, "notes"), shopifyRef: str(fd, "shopifyRef"),
     sellPrice: str(fd, "sellPrice"), vatPct: str(fd, "vatPct"), cogs: str(fd, "cogs"), shippingCost: str(fd, "shippingCost"),
     feePct: str(fd, "feePct"), feeFixed: str(fd, "feeFixed"), returnRatePct: str(fd, "returnRatePct"),
     assumedCpc: str(fd, "assumedCpc"), assumedCvrPct: str(fd, "assumedCvrPct"), testBudget: str(fd, "testBudget"), testDays: str(fd, "testDays"),
@@ -612,7 +613,7 @@ export const importOrdersAction = safe(async (_p: ActionState, fd: FormData) => 
   const { ctx } = await requireCtx();
   const r = await shop.importOrdersCsv(ctx, str(fd, "id"), str(fd, "csv"));
   revalidatePath("/shop", "layout");
-  return { ok: `${r.imported} Bestellungen importiert, ${r.skipped} übersprungen (bereits vorhanden oder Folgezeilen).${r.problems.length ? " " + r.problems.join(" ") : ""}` };
+  return { ok: `${r.imported} Bestellungen importiert, ${r.skipped} übersprungen (bereits vorhanden oder Folgezeilen). Bestellungen älter als 14 Tage gelten als zugestellt, die anderen als neu.${r.problems.length ? " " + r.problems.join(" ") : ""}` };
 });
 
 export const shopCheckAction = safe(async (_p: ActionState, fd: FormData) => {
@@ -650,4 +651,124 @@ export const shopAutomationsAction = safe(async (_p: ActionState, _fd: FormData)
   await shop.enableShopAutomations(ctx);
   revalidatePath("/shop", "layout");
   return { ok: "Eingeschaltet. Du bekommst täglich um 9 Uhr die Bewertung und montags um 8 Uhr den Wochenbericht." };
+});
+
+// ───────── Shop: Betrieb ─────────
+import * as ops from "@/server/shop-ops";
+
+export const saveSupplierAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await ops.saveSupplier(ctx, { id: str(fd, "id") || undefined, name: str(fd, "name"), contact: str(fd, "contact"), url: str(fd, "url"), leadTimeDays: str(fd, "leadTimeDays"), notes: str(fd, "notes") });
+  revalidatePath("/shop", "layout");
+  return { ok: "Lieferant gespeichert." };
+});
+
+export const deleteSupplierAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await ops.deleteSupplier(ctx, str(fd, "id"));
+  revalidatePath("/shop", "layout");
+  return { ok: "Lieferant gelöscht." };
+});
+
+export const setProductSupplierAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await ops.setProductSupplier(ctx, str(fd, "id"), str(fd, "supplierId") || null);
+  revalidatePath("/shop", "layout");
+  return { ok: "Lieferant zugeordnet." };
+});
+
+export const updateFulfillmentAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await ops.updateFulfillment(ctx, str(fd, "orderId"), { status: str(fd, "status"), trackingNo: str(fd, "trackingNo"), supplierCost: str(fd, "supplierCost") });
+  revalidatePath("/shop", "layout");
+  return { ok: "Gespeichert." };
+});
+
+export const addTicketAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await ops.addTicket(ctx, { subject: str(fd, "subject"), orderNo: str(fd, "orderNo"), note: str(fd, "note"), dueOn: str(fd, "dueOn") });
+  revalidatePath("/shop", "layout");
+  return { ok: "Anfrage gespeichert." };
+});
+
+export const ticketStatusAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await ops.setTicketStatus(ctx, str(fd, "id"), str(fd, "status") === "done" ? "done" : "open");
+  revalidatePath("/shop", "layout");
+  return { ok: "Gespeichert." };
+});
+
+export const addCostAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await ops.addCost(ctx, { name: str(fd, "name"), amount: str(fd, "amount"), kind: str(fd, "kind"), startMonth: str(fd, "startMonth"), endMonth: str(fd, "endMonth") });
+  revalidatePath("/shop", "layout");
+  return { ok: "Kosten gespeichert." };
+});
+
+export const deleteCostAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await ops.deleteCost(ctx, str(fd, "id"));
+  revalidatePath("/shop", "layout");
+  return { ok: "Kosten gelöscht." };
+});
+
+export const savePartnersAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await ops.savePartners(ctx, { founderA: str(fd, "founderA"), founderB: str(fd, "founderB"), splitA: str(fd, "splitA") });
+  revalidatePath("/shop", "layout");
+  return { ok: "Aufteilung gespeichert." };
+});
+
+export const saveCreativeAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await ops.saveCreative(ctx, { id: str(fd, "id") || undefined, productId: str(fd, "productId"), name: str(fd, "name"), kind: str(fd, "kind"), hook: str(fd, "hook"), status: str(fd, "status"), notes: str(fd, "notes") });
+  revalidatePath("/shop", "layout");
+  return { ok: "Creative gespeichert." };
+});
+
+export const deleteCreativeAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await ops.deleteCreative(ctx, str(fd, "id"));
+  revalidatePath("/shop", "layout");
+  return { ok: "Creative gelöscht." };
+});
+
+// ───────── Verbindungen: Shopify und Claude-Zugang ─────────
+import * as shopifyApi from "@/server/shopify";
+import * as apiTokens from "@/server/api-tokens";
+
+export const connectShopifyAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await shopifyApi.connectShopify(ctx, str(fd, "shop"), str(fd, "token"));
+  revalidatePath("/shop", "layout");
+  return { ok: "Shopify ist verbunden. Die Verbindung wurde geprüft." };
+});
+
+export const syncShopifyAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  const r = await shopifyApi.syncShopifyOrders(ctx, { days: Number(str(fd, "days")) || 30 });
+  revalidatePath("/shop", "layout");
+  const extra = r.unmatched > 0 ? ` ${r.unmatched} Positionen passen zu keinem Produkt (${r.unmatchedTitles.join(", ")}). Trage im Produkt die Shopify-Kennung ein.` : "";
+  return { ok: `${r.imported} neue Bestellungen, ${r.updated} aktualisiert, ${r.skippedCancelled} stornierte übersprungen.${extra}` };
+});
+
+export const disconnectShopifyAction = safe(async () => {
+  const { ctx } = await requireCtx();
+  await shopifyApi.disconnectShopify(ctx);
+  revalidatePath("/shop", "layout");
+  return { ok: "Shopify ist getrennt." };
+});
+
+export const createApiTokenAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  const token = await apiTokens.createApiToken(ctx, str(fd, "name"));
+  revalidatePath("/shop/verbinden");
+  return { ok: `Dein Schlüssel (wird nur jetzt angezeigt, kopiere ihn sofort): ${token}` };
+});
+
+export const revokeApiTokenAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await apiTokens.revokeApiToken(ctx, str(fd, "id"));
+  revalidatePath("/shop/verbinden");
+  return { ok: "Schlüssel widerrufen." };
 });

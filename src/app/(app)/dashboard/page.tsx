@@ -1,3 +1,4 @@
+import { isShopEdition } from "@/lib/edition";
 import { RUN_LABEL } from "@/server/automations/meta";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -22,6 +23,7 @@ const PERIODS: { key: Period; label: string }[] = [
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const { ctx, user } = await requireCtx();
   const w = await getWorkspace(ctx);
+  if (isShopEdition()) redirect("/shop");
   if (!w.onboardingCompleted) redirect("/onboarding");
   const sp = await searchParams;
   const period = (PERIODS.find((x) => x.key === sp.p)?.key ?? "month") as Period;

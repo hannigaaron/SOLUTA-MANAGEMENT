@@ -26,7 +26,7 @@ docker run -d --name soluta-db -e POSTGRES_USER=soluta -e POSTGRES_PASSWORD=solu
 npm run db:migrate
 npx tsx scripts/seed-demo.ts        # Demo-Konto: demo@soluta.example / demo-passwort-2026
 npm run dev                         # http://localhost:3000
-npx tsc --noEmit && npm test        # Typen und 54 Tests (brauchen Postgres, Datenbank soluta_test)
+npx tsc --noEmit && npm test        # Typen und 100 Tests (brauchen Postgres, Datenbank soluta_test)
 npm run build && npm run start      # dann: npm run test:e2e (Browser-E2E)
 ```
 
@@ -44,7 +44,9 @@ Details in ARCHITECTURE.md. Wichtigste Regeln:
 
 ## Stand
 
-Gebaut und getestet (54 Tests, 16-Schritt-Browser-E2E): Auth, Mandanten, Rollen, Onboarding, CRM, Funnels und Formulare, Automationen inklusive Zeitplan, KI-Assistent mit Freigaben, Agentur-Dashboard, Passwort-Reset, Einladungen, Stripe-Webhook, Checkout und Portal, eigene Domains, Demo-Modus, Produkt-Tests für Dropshipping (/shop: Wochenaufgaben, Gewinn, Break-even, Kill/Scale-Regeln, Produkt-Check, KI-Textentwürfe, Start-Anleitung, Kundenvorlagen, einfacher Menümodus, CSV-Import, tägliche und wöchentliche Automation).
+Shop-Edition: `SOLUTA_EDITION=shop` zeigt nur Dropshipping-Bereiche (Marke "Soluta Shop"), siehe docs/SHOP-EDITION.md. Dazu: Lieferanten, Bestellabwicklung, Kundenservice, Finanzen, Creatives, Shopify-Abgleich (read_orders, nur Nachbau getestet), MCP-Server unter /api/mcp mit Schlüsseln (Tabelle api_tokens). Amboras hat laut Doku keine Bestell-Webhooks, daher keine Anbindung.
+
+Gebaut und getestet (100 Tests, 16-Schritt-Browser-E2E): Auth, Mandanten, Rollen, Onboarding, CRM, Funnels und Formulare, Automationen inklusive Zeitplan, KI-Assistent mit Freigaben, Agentur-Dashboard, Passwort-Reset, Einladungen, Stripe-Webhook, Checkout und Portal, eigene Domains, Demo-Modus, Produkt-Tests für Dropshipping (/shop: Wochenaufgaben, Gewinn, Break-even, Kill/Scale-Regeln, Produkt-Check, KI-Textentwürfe, Start-Anleitung, Kundenvorlagen, einfacher Menümodus, CSV-Import, tägliche und wöchentliche Automation).
 
 NICHT mit echten Konten getestet: Anthropic API (nur Testmodell), SMTP-Versand, Stripe Checkout, echtes DNS und Zertifikate.
 NICHT gebaut: Automatischer Abruf von Werbeausgaben (Meta) und Bestellungen (Shopify) per API, Lieferanten-Bestellung, Meta und Google Ads, Social-Veröffentlichung, OAuth-Integrationen, Kalender, eingehende Webhooks, PDF-Export, White-Label.

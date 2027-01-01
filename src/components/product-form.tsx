@@ -14,6 +14,7 @@ export function ProductForm({ p, disabled }: { p?: P; disabled?: boolean }) {
       {p && <input type="hidden" name="id" value={p.id} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Produktname"><input name="name" required defaultValue={p?.name} disabled={disabled} className={inputCls} placeholder="z. B. Nackenmassagegerät" /></Field>
+        <Field label="Shopify-Kennung" hint="SKU oder genauer Produkttitel im Shop. So ordnet der Abgleich Bestellungen zu."><input name="shopifyRef" defaultValue={(p as { shopifyRef?: string | null } | undefined)?.shopifyRef ?? ""} disabled={disabled} className={inputCls} /></Field>
         <Field label="Link zum Lieferanten" hint="Optional"><input name="supplierUrl" defaultValue={p?.supplierUrl ?? ""} disabled={disabled} className={inputCls} /></Field>
       </div>
       <fieldset className="rounded-xl border border-line p-4" disabled={disabled}>

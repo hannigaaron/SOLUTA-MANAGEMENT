@@ -148,6 +148,19 @@ export const ACTIONS: Record<string, ActionDef> = {
       return { output: { products: list.length, recipients: members.length, body } };
     },
   },
+  shopify_sync: {
+    type: "shopify_sync",
+    label: "Shopify-Bestellungen abgleichen",
+    description: "Holt neue Bestellungen der letzten 7 Tage aus deinem verbundenen Shopify-Shop (nur lesen).",
+    needsLead: false,
+    fields: [],
+    async run(env) {
+      if (env.dry) return { output: { preview: "Würde Bestellungen der letzten 7 Tage aus Shopify abgleichen." } };
+      const { syncShopifyOrders } = await import("@/server/shopify");
+      const r = await syncShopifyOrders(env.ctx, { days: 7 });
+      return { output: { preview: `${r.imported} neu, ${r.updated} aktualisiert, ${r.unmatched} ohne Produkt.`, ...r } };
+    },
+  },
   shop_week_report: {
     type: "shop_week_report",
     label: "Shop-Wochenbericht",

@@ -52,7 +52,7 @@ export function preCheck(p: ProductEconomics, cpcCents: number | null, cvrPct: n
   return { estimatedCpaCents: cpa, verdict: "passt_nicht", text: "Mit diesen Annahmen zahlst du drauf. Teste nur, wenn du die Annahmen begründet verbessern kannst." };
 }
 
-export type OrderLike = { quantity: number; grossCents: number; refundCents: number };
+export type OrderLike = { quantity: number; grossCents: number; refundCents: number; supplierCostCents?: number | null };
 
 export type Totals = {
   orders: number;
@@ -76,7 +76,7 @@ export function totalsFor(p: ProductEconomics, orders: OrderLike[], spendCents: 
     refund += o.refundCents;
     units += o.quantity;
     net += netOf(o.grossCents - o.refundCents, p.vatPct);
-    goods += o.quantity * (p.cogsCents + p.shippingCostCents);
+    goods += o.supplierCostCents ?? o.quantity * (p.cogsCents + p.shippingCostCents);
     fees += feesFor(o.grossCents, p);
   }
   const before = Math.round(net - goods - fees);

@@ -65,10 +65,6 @@ try {
   // 4 Automatisierung aktivieren
   await page.goto(`${BASE}/automations`);
   await page.getByRole("link", { name: /Neuer Lead/ }).first().click();
-  await page.getByRole("button", { name: "Testen (Trockenlauf)" }).click();
-  await page.waitForURL("**/automations/runs/**");
-  ok("Trockenlauf gestartet");
-  await page.goBack();
   await page.getByRole("button", { name: "Aktivieren" }).click();
   await page.getByText("Aktiv", { exact: true }).first().waitFor();
   ok("Automatisierung aktiviert");
@@ -110,8 +106,16 @@ try {
   if (!done) { await shot("lead-debug"); fail("Automatisierung hat den Lead nicht bewertet (Worker?)"); }
   await shot("lead-detail");
   ok("Automatisierung lief: Lead bewertet, Aufgabe und Entwurf angelegt");
+
   await page.getByText("Max Interessent kontaktieren", { exact: true }).waitFor();
   await page.getByText("Marketing-Einwilligung", { exact: true }).waitFor();
+
+  // Trockenlauf braucht mindestens einen Lead, darum erst jetzt
+  await page.goto(`${BASE}/automations`);
+  await page.getByRole("link", { name: /Neuer Lead/ }).first().click();
+  await page.getByRole("button", { name: "Testen (Trockenlauf)" }).click();
+  await page.waitForURL("**/automations/runs/**");
+  ok("Trockenlauf gestartet");
 
   // 7 Protokoll
   await page.goto(`${BASE}/automations`);

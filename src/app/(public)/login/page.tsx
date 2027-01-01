@@ -1,3 +1,4 @@
+import { homePath } from "@/lib/edition";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { loginAction } from "@/app/actions";
@@ -8,7 +9,7 @@ import { getUser } from "@/lib/session";
 export const metadata = { title: "Anmelden" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; reset?: string }> }) {
-  if (await getUser()) redirect("/dashboard");
+  if (await getUser()) redirect(homePath());
   const { next, reset } = await searchParams;
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-4 py-10">

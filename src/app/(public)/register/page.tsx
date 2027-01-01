@@ -1,3 +1,4 @@
+import { homePath } from "@/lib/edition";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { registerAction } from "@/app/actions";
@@ -8,7 +9,7 @@ import { getUser } from "@/lib/session";
 export const metadata = { title: "Konto erstellen" };
 
 export default async function RegisterPage() {
-  if (await getUser()) redirect("/dashboard");
+  if (await getUser()) redirect(homePath());
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-4 py-10">
       <p className="mb-1 text-sm font-semibold tracking-tight text-brand">Soluta</p>

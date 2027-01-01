@@ -27,8 +27,17 @@ export function daysBetween(a: string, b: string): number {
   return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400_000);
 }
 
-export function weeklyTasks(products: PlanProduct[], stepsOpen: number, today: string): Task[] {
+export type OpsState = { toOrder: number; overdueShipments: number; problems: number; openTickets: number; overdueTickets: number; monthlyReviewDue: boolean };
+
+export function weeklyTasks(products: PlanProduct[], stepsOpen: number, today: string, ops?: OpsState): Task[] {
   const tasks: Task[] = [];
+  if (ops) {
+    if (ops.toOrder > 0) tasks.push({ key: "ops:order", title: `Beim Lieferanten bestellen: ${ops.toOrder} ${ops.toOrder === 1 ? "Bestellung" : "Bestellungen"}`, why: "Kunden haben bezahlt, die Ware ist noch nicht beim Lieferanten bestellt. Jeder Tag Verzögerung verlängert die Lieferzeit.", minutes: Math.min(90, 5 + 3 * ops.toOrder), href: "/shop/bestellungen?status=new", priority: 1 });
+    if (ops.overdueShipments > 0) tasks.push({ key: "ops:overdue", title: `Überfällige Sendungen klären: ${ops.overdueShipments}`, why: "Diese Pakete sind länger unterwegs als die Lieferzeit des Lieferanten. Frage beim Lieferanten nach und schreibe dem Kunden.", minutes: 10 + 5 * ops.overdueShipments, href: "/shop/bestellungen?status=shipped", priority: 1 });
+    if (ops.problems > 0) tasks.push({ key: "ops:problems", title: `Problembestellungen lösen: ${ops.problems}`, why: "Diese Bestellungen sind als Problem markiert. Löse sie oder erstatte das Geld.", minutes: 10 * ops.problems, href: "/shop/bestellungen?status=problem", priority: 1 });
+    if (ops.openTickets > 0) tasks.push({ key: "ops:tickets", title: `Kundenanfragen beantworten: ${ops.openTickets}`, why: ops.overdueTickets > 0 ? `${ops.overdueTickets} davon sind überfällig. Schnelle Antworten verhindern Streit und schlechte Bewertungen.` : "Antworte innerhalb von 2 Tagen. Die Vorlagen sparen dir Zeit.", minutes: 5 * ops.openTickets, href: "/shop/service", priority: ops.overdueTickets > 0 ? 1 : 2 });
+    if (ops.monthlyReviewDue) tasks.push({ key: "ops:month", title: "Monatsabschluss ansehen", why: "Prüfe den Gewinn des Vormonats und teile ihn zwischen euch auf.", minutes: 15, href: "/shop/finanzen", priority: 3 });
+  }
   const live = products.filter((p) => p.status !== "stopped");
   if (stepsOpen > 0 && live.every((p) => p.status !== "testing" && p.status !== "scaling")) {
     tasks.push({ key: "steps", title: "Start-Anleitung weitermachen", why: `Noch ${stepsOpen} von 6 Schritten offen. Ohne Firma, Rechtstexte und Shop solltest du keine Werbung schalten.`, minutes: 60, href: "/shop/start", priority: 2 });

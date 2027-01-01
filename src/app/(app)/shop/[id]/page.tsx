@@ -8,6 +8,8 @@ import { Badge, Card, Field, inputCls, Notice, PageHeader } from "@/components/u
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { ConfirmButton } from "@/components/confirm-button";
 import { ProductForm } from "@/components/product-form";
+import { listSuppliers } from "@/server/shop-ops";
+import { setProductSupplierAction } from "@/app/actions";
 import { CHECK_QUESTIONS } from "@/lib/shop-content";
 import { aiConfigured } from "@/server/ai/client";
 import { shopCheckAction, shopCopyAction, addOrderAction, addSpendAction, deleteShopProductAction, importOrdersAction, importSpendAction, shopProductStatusAction, setRefundAction } from "@/app/actions";
@@ -25,6 +27,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const d = await getProductDetail(ctx, id);
   if (!d) notFound();
   const { report: r, spend, orders } = d;
+  const suppliers = await listSuppliers(ctx);
   const p = r.product;
   const write = can(ctx.role, "shop:write");
   const t = r.totals;
@@ -99,6 +102,14 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               <SubmitButton variant="secondary">Ändern</SubmitButton>
             </ActionForm>
             <p className="mt-2 text-xs text-muted">Nur Produkte mit Status "Im Test" werden täglich von der Automation geprüft.</p>
+          </Card>
+          <Card title="Lieferant">
+            <ActionForm action={setProductSupplierAction} className="flex flex-wrap items-end gap-2">
+              <input type="hidden" name="id" value={p.id} />
+              <Field label="Wer liefert dieses Produkt?"><select name="supplierId" defaultValue={p.supplierId ?? ""} className={inputCls}><option value="">Noch keiner</option>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
+              <SubmitButton variant="secondary">Zuordnen</SubmitButton>
+            </ActionForm>
+            <p className="mt-2 text-xs text-muted">Neue Lieferanten legst du unter Lieferanten an.</p>
           </Card>
           <Card title="Werbeausgabe eintragen">
             <ActionForm action={addSpendAction} className="grid gap-3 sm:grid-cols-[10rem_1fr_1fr_auto] sm:items-end" resetOnSuccess>

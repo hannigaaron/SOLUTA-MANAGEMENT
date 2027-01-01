@@ -24,5 +24,18 @@ await shop.setRefund(ctx, (await db.select().from(schema.shopOrders).where(eq(sc
 const b = await shop.saveProduct(ctx, { ...base, name: "DEMO Mini-Projektor", sellPrice: "59,90", cogs: "19", shippingCost: "4", testBudget: "200" });
 await shop.saveCheck(ctx, b, { problem: "ja", oneSentence: "ja", unique: "nein", video: "ja" });
 await shop.enableShopAutomations(ctx);
+// Betriebsdaten für die Demo: Lieferant, Abwicklung, Anfrage, Kosten, Creative
+const ops = await import("../src/server/shop-ops");
+if ((await ops.listSuppliers(ctx)).length === 0) {
+  const sup = await ops.saveSupplier(ctx, { name: "DEMO Lieferant Muster GmbH", contact: "demo@example.com", leadTimeDays: "10", notes: "Demo-Eintrag" });
+  await ops.setProductSupplier(ctx, a, sup);
+  const list = await ops.listFulfillment(ctx);
+  for (const [i, o] of list.slice(0, 6).entries()) await ops.updateFulfillment(ctx, o.id, { status: i < 2 ? "delivered" : i < 4 ? "shipped" : "ordered", trackingNo: i < 4 ? `DEMO${1000 + i}` : undefined, supplierCost: "11,80" });
+  await ops.addTicket(ctx, { subject: "DEMO: Wo ist mein Paket?", orderNo: list[3]?.externalId, note: "Demo-Anfrage" });
+  await ops.addCost(ctx, { name: "DEMO Shop-System", amount: "49", kind: "monthly", startMonth: new Date().toISOString().slice(0, 7) });
+  await ops.savePartners(ctx, { founderA: "Aaron", founderB: "Partner", splitA: "50" });
+  await ops.saveCreative(ctx, { productId: a, name: "DEMO Video 1", kind: "video", hook: "Nacken verspannt nach dem Büro?", status: "live" });
+}
 await pool.end();
 console.log("ok");
+

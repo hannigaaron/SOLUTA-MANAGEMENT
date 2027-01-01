@@ -2,6 +2,8 @@
 
 ## Gebaut
 
+Shop-Edition (docs/SHOP-EDITION.md): Lieferanten, Bestellabwicklung, Kundenservice, Finanzen mit Gründer-Aufteilung, Creatives, Shopify-Bestellabgleich (nur gegen Nachbau getestet), MCP-Zugang für Claude mit Schlüsseln, Schalter SOLUTA_EDITION=shop.
+
 Agentur-Dashboard, Zeitplan-Trigger, Passwort-Reset, Einladungs-Mails, Stripe Checkout (ungetestet gegen Stripe), Fundament, erster Geschäftsprozess, CRM, Funnels, Automationen, KI-Assistent mit Freigaben, Produkte und Agenten als Entwürfe, Dashboard, Teams und Rollen, Planlimits, Stripe-Webhook.
 
 Zusätzlich gebaut: KI gegen die echte API geprüft (Contentplan, Assistent), Fallback für Modelle ohne erzwungenen Tool-Call, gemeinsames Rate-Limit in Postgres, eingehender Lead-Webhook, Rechtsseiten als Vorlagen, Docker-Compose-Setup mit Caddy und Health-Endpunkt.

@@ -5,6 +5,7 @@ import { Nav, type NavItem } from "@/components/nav";
 import { logoutAction, switchWorkspaceAction, markNotificationsReadAction } from "@/app/actions";
 import { db, schema } from "@/db";
 import { getPlan } from "@/lib/plans";
+import { isShopEdition, brandName, homePath } from "@/lib/edition";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, workspaces, active, ctx } = await requireCtx();
@@ -14,7 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const [{ n: pendingActions }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.pendingActions).where(and(eq(schema.pendingActions.workspaceId, ctx.workspaceId), eq(schema.pendingActions.status, "pending")));
   const [{ n: unread }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.notifications).where(and(eq(schema.notifications.workspaceId, ctx.workspaceId), eq(schema.notifications.userId, user.id), isNull(schema.notifications.readAt)));
 
-  const simple = String((active.profile as Record<string, unknown> | null)?.shopMode ?? "") === "1";
+  const simple = isShopEdition() || String((active.profile as Record<string, unknown> | null)?.shopMode ?? "") === "1";
   const fullItems: NavItem[] = [
     { href: "/dashboard", label: "Dashboard", icon: "◧" },
     { href: "/assistant", label: "KI-Assistent", icon: "✦" },
@@ -30,8 +31,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ];
   const simpleItems: NavItem[] = [
     { href: "/shop", label: "Diese Woche", icon: "◈" },
+    { href: "/shop/bestellungen", label: "Bestellungen", icon: "▣" },
+    { href: "/shop/lieferanten", label: "Lieferanten", icon: "⛟" },
+    { href: "/shop/service", label: "Kundenservice", icon: "✉" },
+    { href: "/shop/finanzen", label: "Finanzen", icon: "€" },
+    { href: "/shop/creatives", label: "Creatives", icon: "▶" },
     { href: "/shop/start", label: "Start-Anleitung", icon: "①" },
-    { href: "/shop/vorlagen", label: "Kundenantworten", icon: "✉" },
+    { href: "/shop/verbinden", label: "Verbinden", icon: "⇄" },
     { href: "/automations", label: "Automatik", icon: "⚙" },
     { href: "/assistant", label: "KI-Assistent", icon: "✦" },
   ];
@@ -51,7 +57,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-surface/95 px-4 py-2.5 backdrop-blur">
         <Nav items={items} bottom={bottom} variant="mobile" />
-        <Link href={simple ? "/shop" : "/dashboard"} className="hidden font-semibold tracking-tight text-brand lg:block">Soluta</Link>
+        <Link href={simple ? "/shop" : "/dashboard"} className="hidden font-semibold tracking-tight text-brand lg:block">{brandName()}</Link>
         <div className="flex-1" />
         {workspaces.length > 1 && (
           <form action={switchWorkspaceAction} className="flex items-center gap-1">

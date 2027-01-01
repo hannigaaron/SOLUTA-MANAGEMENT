@@ -38,7 +38,7 @@ const euroToCents = (raw: string, label: string, optional = false) => {
 };
 
 export type ProductInput = {
-  id?: string; name: string; supplierUrl?: string; notes?: string;
+  id?: string; name: string; supplierUrl?: string; notes?: string; shopifyRef?: string;
   sellPrice: string; vatPct: string; cogs: string; shippingCost: string; feePct: string; feeFixed: string; returnRatePct: string;
   assumedCpc?: string; assumedCvrPct?: string; testBudget: string; testDays: string;
 };
@@ -51,6 +51,7 @@ export async function saveProduct(ctx: Ctx, i: ProductInput) {
     name: name.slice(0, 200),
     supplierUrl: i.supplierUrl?.trim().slice(0, 500) || null,
     notes: i.notes?.trim().slice(0, 4000) || null,
+    shopifyRef: i.shopifyRef?.trim().slice(0, 200) || null,
     sellPriceCents: euroToCents(i.sellPrice, "Verkaufspreis (brutto)")!,
     vatPct: String(num(i.vatPct, "Umsatzsteuer in Prozent", { min: 0, max: 30 })),
     cogsCents: euroToCents(i.cogs, "Einkaufspreis")!,
@@ -211,7 +212,7 @@ export async function importOrdersCsv(ctx: Ctx, productId: string, text: string)
     seen.add(ext);
     const refund = cRefund >= 0 ? Math.min(gross, parseMoneyToCents(row[cRefund] ?? "") ?? 0) : 0;
     const qty = cQty >= 0 ? Math.max(1, Math.round(Number((row[cQty] ?? "1").replace(/[^\d]/g, "")) || 1)) : 1;
-    const ins = await db.insert(schema.shopOrders).values({ workspaceId: ctx.workspaceId, productId, externalId: ext, orderedAt: day, quantity: qty, grossCents: gross, refundCents: refund, source: "csv" }).onConflictDoNothing().returning({ id: schema.shopOrders.id });
+    const ins = await db.insert(schema.shopOrders).values({ workspaceId: ctx.workspaceId, productId, externalId: ext, orderedAt: day, quantity: qty, grossCents: gross, refundCents: refund, source: "csv", fulfillment: day >= berlinDay(-14) ? "new" : "delivered" }).onConflictDoNothing().returning({ id: schema.shopOrders.id });
     if (ins[0]) res.imported++; else res.skipped++;
   }
   return res;
@@ -300,7 +301,9 @@ export async function shopOverview(ctx: Ctx, today = berlinDay()) {
     spendCents: r.totals.spendCents, testBudgetCents: r.product.testBudgetCents,
   }));
   const done = await doneSteps(ctx);
-  return { reports, plan, stepsDone: done, tasks: weeklyTasks(plan, STEP_KEYS.length - done.length, today) };
+  const { opsState } = await import("@/server/shop-ops");
+  const ops = await opsState(ctx, today);
+  return { reports, plan, stepsDone: done, ops, tasks: weeklyTasks(plan, STEP_KEYS.length - done.length, today, ops) };
 }
 
 /** Zahlen der letzten 7 Tage je Produkt im Test oder in der Skalierung. */

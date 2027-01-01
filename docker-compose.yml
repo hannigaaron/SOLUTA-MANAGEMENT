@@ -28,6 +28,8 @@ services:
       DATABASE_URL: postgres://soluta:${POSTGRES_PASSWORD}@db:5432/soluta
       # Caddy fragt intern über den Hostnamen "app" bei /api/domains/check nach.
       APP_HOSTS: app,${APP_HOSTS:-}
+      # "shop" startet die Dropshipping-Edition (Soluta Shop). Leer = volles Soluta.
+      SOLUTA_EDITION: ${SOLUTA_EDITION:-}
 
   caddy:
     image: caddy:2

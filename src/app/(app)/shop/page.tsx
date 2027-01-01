@@ -1,3 +1,4 @@
+import { isShopEdition } from "@/lib/edition";
 import Link from "next/link";
 import { requireCtx } from "@/lib/session";
 import { shopOverview, shopAutomationsOn, isSimpleMode, STATUS_LABEL } from "@/server/shop";
@@ -47,7 +48,7 @@ export default async function ShopPage() {
         </Card>
         <Card title="Hilfe für Anfänger">
           <ul className="space-y-1.5 text-sm"><li><Link href="/shop/start" className="text-brand hover:underline">Start-Anleitung in 6 Schritten</Link></li><li><Link href="/shop/vorlagen" className="text-brand hover:underline">Antwortvorlagen für Kundenanfragen</Link></li></ul>
-          <ActionForm action={shopModeAction} className="mt-3 border-t border-line pt-3"><input type="hidden" name="on" value={simple ? "0" : "1"} /><p className="mb-2 text-xs text-muted">{simple ? "Der einfache Modus zeigt nur das Menü für den Shop." : "Mit dem einfachen Modus siehst du nur das, was du für den Shop brauchst."}</p><SubmitButton variant="secondary">{simple ? "Alle Menüpunkte zeigen" : "Einfachen Modus einschalten"}</SubmitButton></ActionForm>
+          {!isShopEdition() && <ActionForm action={shopModeAction} className="mt-3 border-t border-line pt-3"><input type="hidden" name="on" value={simple ? "0" : "1"} /><p className="mb-2 text-xs text-muted">{simple ? "Der einfache Modus zeigt nur das Menü für den Shop." : "Mit dem einfachen Modus siehst du nur das, was du für den Shop brauchst."}</p><SubmitButton variant="secondary">{simple ? "Alle Menüpunkte zeigen" : "Einfachen Modus einschalten"}</SubmitButton></ActionForm>}
         </Card>
       </div>
       <h2 className="mb-3 mt-8 text-lg font-semibold">Deine Produkte</h2>
