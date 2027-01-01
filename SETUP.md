@@ -22,7 +22,21 @@ npm run db:migrate
 npm run dev
 ```
 
-## Produktion
+## Produktion mit Docker Compose (empfohlen)
+
+Du brauchst einen Server mit Docker, eine Domain, deren A-Eintrag auf den Server zeigt, und die Ports 80 und 443.
+
+```bash
+cp .env.production.example .env.production
+# Werte eintragen, Geheimnisse mit openssl erzeugen (Hinweise stehen in der Datei)
+docker compose --env-file .env.production up -d --build
+```
+
+Das startet Postgres, die App (führt die Migrationen beim Start aus) und Caddy mit automatischem HTTPS. Die Compose-Konfiguration ist nicht gegen einen echten Server getestet. Prüfe nach dem Start `https://deine-domain/api/health`, dort muss `{"ok":true}` stehen.
+
+Sicherung: Sichere das Volume `dbdata` und bewahre ENCRYPTION_KEY getrennt davon auf.
+
+## Produktion ohne Docker
 
 ```bash
 npm run build

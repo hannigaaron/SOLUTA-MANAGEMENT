@@ -160,7 +160,7 @@ export async function getPublicPage(workspaceSlug: string, pageSlug: string, cou
 export type SubmitResult = { ok: true; leadId: string; redirect?: string; message: string };
 
 export async function submitPublicForm(formId: string, data: Record<string, unknown>, meta: { ip: string }): Promise<SubmitResult> {
-  const rl = rateLimit(`form:${formId}:${meta.ip}`, 8, 10 * 60_000);
+  const rl = await rateLimit(`form:${formId}:${meta.ip}`, 8, 10 * 60_000);
   if (!rl.ok) throw new UserError("Zu viele Anfragen. Bitte versuche es später erneut.");
   const [form] = await db.select().from(schema.forms).where(eq(schema.forms.id, formId)).limit(1);
   if (!form) throw new UserError("Dieses Formular gibt es nicht.");

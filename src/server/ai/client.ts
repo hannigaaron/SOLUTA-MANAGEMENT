@@ -31,20 +31,36 @@ export const MODELS = {
   fast: () => process.env.AI_MODEL_FAST || "claude-haiku-5-5",
 };
 
+const NO_FORCED_TOOL = new Set<string>();
+
 class AnthropicClient implements LlmClient {
   private client: Anthropic;
   constructor(apiKey: string) {
     this.client = new Anthropic({ apiKey, maxRetries: 2, timeout: 60_000 });
   }
   async create(req: LlmRequest): Promise<LlmResponse> {
-    const res = await this.client.messages.create({
-      model: req.model,
-      max_tokens: req.maxTokens,
-      system: req.system,
-      messages: req.messages as Anthropic.MessageParam[],
-      ...(req.tools?.length ? { tools: req.tools as Anthropic.Tool[] } : {}),
-      ...(req.forceTool ? { tool_choice: { type: "tool" as const, name: req.forceTool } } : {}),
-    });
+    // Manche Modelle (z. B. Sonnet 5.5) lehnen tool_choice "tool" ab. Dann nutzen wir "auto"
+    // mit einer Anweisung im Systemprompt und merken uns das pro Modell.
+    const canForce = !!req.forceTool && !NO_FORCED_TOOL.has(req.model);
+    const call = (force: boolean) =>
+      this.client.messages.create({
+        model: req.model,
+        max_tokens: req.maxTokens,
+        system: req.forceTool && !force ? `${req.system}\n\nRufe zwingend das Werkzeug "${req.forceTool}" auf. Antworte nicht mit Text.` : req.system,
+        messages: req.messages as Anthropic.MessageParam[],
+        ...(req.tools?.length ? { tools: req.tools as Anthropic.Tool[] } : {}),
+        ...(force && req.forceTool ? { tool_choice: { type: "tool" as const, name: req.forceTool } } : {}),
+      });
+    let res;
+    try {
+      res = await call(canForce);
+    } catch (e) {
+      const err = e as { status?: number; message?: string };
+      if (canForce && err.status === 400 && /tool_choice/.test(err.message ?? "")) {
+        NO_FORCED_TOOL.add(req.model);
+        res = await call(false);
+      } else throw e;
+    }
     const content: ContentBlock[] = [];
     for (const b of res.content) {
       if (b.type === "text") content.push({ type: "text", text: b.text });

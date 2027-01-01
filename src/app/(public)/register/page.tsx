@@ -19,7 +19,7 @@ export default async function RegisterPage() {
         <Field label="Name deines Unternehmens"><input name="workspaceName" required className={inputCls} /></Field>
         <Field label="E-Mail"><input name="email" type="email" required autoComplete="email" className={inputCls} /></Field>
         <Field label="Passwort" hint="Mindestens 10 Zeichen."><input name="password" type="password" required minLength={10} autoComplete="new-password" className={inputCls} /></Field>
-        <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="terms" className="mt-1" required /><span>Ich akzeptiere die Nutzungsbedingungen und habe die Datenschutzhinweise gelesen.</span></label>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="terms" className="mt-1" required /><span>Ich akzeptiere die <Link href="/legal/nutzungsbedingungen" target="_blank" className="underline">Nutzungsbedingungen</Link> und habe die <Link href="/legal/datenschutz" target="_blank" className="underline">Datenschutzhinweise</Link> gelesen.</span></label>
         <SubmitButton className="w-full">Konto erstellen</SubmitButton>
       </ActionForm>
       <p className="mt-6 text-sm text-muted">Schon registriert? <Link href="/login" className="font-medium text-brand underline">Anmelden</Link></p>

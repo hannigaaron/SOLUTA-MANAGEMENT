@@ -2,7 +2,7 @@ import { requireCtx } from "@/lib/session";
 import { listIntegrations } from "@/server/integrations/store";
 import { Badge, Card, Field, inputCls, Notice, PageHeader, fmtDate } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { disconnectAction, saveSmtpAction } from "@/app/actions";
+import { createInboundTokenAction, disconnectAction, saveSmtpAction } from "@/app/actions";
 import { aiConfigured } from "@/server/ai/client";
 import { can } from "@/lib/rbac";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -24,6 +24,7 @@ export default async function IntegrationsPage() {
   const { ctx } = await requireCtx();
   const list = await listIntegrations(ctx);
   const smtp = list.find((i) => i.provider === "smtp");
+  const inboundHook = list.find((i) => i.provider === "inbound_webhook");
   const manage = can(ctx.role, "integrations:manage");
   return (
     <div>
@@ -45,7 +46,17 @@ export default async function IntegrationsPage() {
           <p className="text-sm text-muted">Als Schritt „Webhook aufrufen“ in jeder Automatisierung. So verbindest du eigene Systeme oder Dienste wie Zapier oder Make, die eine Webhook-URL anbieten. Interne und private Adressen sind aus Sicherheitsgründen gesperrt.</p>
         </Card>
         <Card title="Formulare (eingehend)" action={<Badge tone="ok">Verfügbar</Badge>}>
-          <p className="text-sm text-muted">Formulare auf Soluta-Seiten erzeugen Leads mit dokumentierter Einwilligung. Eingehende Webhooks von Drittanbietern sind noch nicht verfügbar.</p>
+          <p className="text-sm text-muted">Formulare auf Soluta-Seiten erzeugen Leads mit dokumentierter Einwilligung.</p>
+        </Card>
+        <Card title="Webhook (eingehend)" action={<Badge tone={inboundHook ? "ok" : "neutral"}>{inboundHook ? "Token aktiv" : "Kein Token"}</Badge>}>
+          <p className="mb-3 text-sm text-muted">Externe Dienste wie Zapier, Make oder dein Kalender können Leads per POST anlegen. Sende JSON mit name oder email (optional phone, company, notes, source, consent) und den Header Authorization: Bearer TOKEN.</p>
+          <p className="mb-3 break-all rounded-lg border border-line bg-surface px-3 py-2 font-mono text-xs">POST {process.env.APP_URL || "http://localhost:3000"}/api/webhooks/leads/{ctx.workspaceId}</p>
+          {inboundHook && <p className="mb-3 text-xs text-muted">Aktiver Token beginnt mit {String(inboundHook.meta.prefix)}… (Der volle Token wird nur bei der Erzeugung angezeigt.)</p>}
+          {manage ? (
+            <ActionForm action={createInboundTokenAction}>
+              <SubmitButton variant="secondary">{inboundHook ? "Neuen Token erzeugen (alter wird ungültig)" : "Token erzeugen"}</SubmitButton>
+            </ActionForm>
+          ) : <p className="text-sm text-muted">Nur Admins können Tokens erzeugen.</p>}
         </Card>
         <Card title="KI (Claude)" action={<Badge tone={aiConfigured() ? "ok" : "warn"}>{aiConfigured() ? "Eingerichtet" : "Nicht eingerichtet"}</Badge>}>
           <p className="text-sm text-muted">Die KI läuft serverseitig über einen API-Schlüssel des Betreibers (ANTHROPIC_API_KEY), getrennt von jedem persönlichen Konto. Der Verbrauch wird pro Tarif begrenzt.</p>

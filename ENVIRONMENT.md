@@ -21,4 +21,15 @@ Geheimnisse gehören nur in Umgebungsvariablen. Nie ins Frontend, nie ins Reposi
 | STRIPE_SECRET_KEY | nein | schaltet Checkout und Kundenportal frei |
 | STRIPE_PRICE_STARTER, STRIPE_PRICE_PRO, STRIPE_PRICE_AGENCY | nein | Preis-IDs der Stripe-Produkte |
 
+Impressum und Rechtstexte (siehe /legal/impressum, /legal/datenschutz, /legal/nutzungsbedingungen):
+
+| Variable | Pflicht | Zweck |
+|---|---|---|
+| LEGAL_NAME | für öffentlichen Betrieb | Name des Anbieters |
+| LEGAL_ADDRESS | für öffentlichen Betrieb | ladungsfähige Anschrift |
+| LEGAL_EMAIL | für öffentlichen Betrieb | Kontakt-E-Mail |
+| LEGAL_REPRESENTATIVE, LEGAL_PHONE, LEGAL_REGISTER, LEGAL_VAT_ID | nein | weitere Angaben, wenn vorhanden |
+
+Nur für Docker Compose: DOMAIN (Hostname der Plattform), POSTGRES_PASSWORD. Vorlage: .env.production.example.
+
 Nur für Tests: ALLOW_PRIVATE_WEBHOOKS, JOB_BACKOFF_MS, BASE_URL, SHOTS_DIR. Setze sie nie in Produktion.

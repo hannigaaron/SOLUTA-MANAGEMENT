@@ -13,7 +13,8 @@ Status ehrlich nach Stand des Codes.
 | Webhook-Schritt in Automationen | fertig, SSRF-Schutz getestet | |
 | Meta Ads, Google Ads | nicht gebaut | braucht Developer-Zugang und App-Prüfung |
 | Instagram, Facebook, LinkedIn Veröffentlichung | nicht gebaut | Texte werden kopiert und manuell markiert |
-| Kalender, Zahlungsabgleich, eingehende Webhooks | nicht gebaut | |
+| Eingehende Webhooks (Leads) | fertig, getestet | POST /api/webhooks/leads/[workspaceId] mit Bearer-Token, Token unter Integrationen erzeugen. Zapier, Make und Kalenderdienste können damit Leads anlegen |
+| Kalender-Anbindung (OAuth), Zahlungsabgleich | nicht gebaut | Kalenderdienste mit Webhook funktionieren über den eingehenden Webhook |
 
 Regeln: Es gibt nur offizielle APIs. Keine Browser-Automatisierung anstelle von APIs. Nicht gebaute Funktionen zeigen "nicht verfügbar" und liefern keine erfundenen Daten.
 

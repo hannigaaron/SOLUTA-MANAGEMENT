@@ -11,7 +11,7 @@ import { createLead, listStages, moveLead } from "@/server/crm";
 import { setMailTransportForTests, approveAndSend } from "@/server/mail";
 import { saveCredentials } from "@/server/integrations/store";
 
-beforeEach(() => { resetRateLimits(); process.env.JOB_BACKOFF_MS = "0"; });
+beforeEach(async () => { await resetRateLimits(); process.env.JOB_BACKOFF_MS = "0"; });
 afterEach(() => { setMailTransportForTests(null); vi.useRealTimers(); });
 
 async function runAll() { let total = 0; for (let i = 0; i < 10; i++) { const n = await processJobs(); total += n; if (!n) break; } return total; }
