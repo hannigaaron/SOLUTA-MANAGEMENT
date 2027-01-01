@@ -32,3 +32,5 @@ Zusätzlich gebaut: KI gegen die echte API geprüft (Contentplan, Assistent), Fa
 Gebaut: Produkt-Rechner, Test-Regeln, manuelle Eingabe und CSV-Import, tägliche Bewertung per Automation.
 
 Als Nächstes: Shopify-Anbindung (Bestellungen per Admin API), Meta Marketing API (Ausgaben lesen, Anzeigen nur nach Freigabe pausieren), Rechtstexte für den Shop (Impressum, Widerruf, Datenschutz), Bestellstatus-Mails an Kunden.
+
+Gebaut für Anfänger: Seite Diese Woche mit Aufgaben und Zeitschätzung, Produkt-Check, Start-Anleitung, Kundenvorlagen, Wochenbericht, einfacher Menümodus. Die KI-Texte sind nur mit einem Testmodell geprüft, nicht mit echtem API-Schlüssel.

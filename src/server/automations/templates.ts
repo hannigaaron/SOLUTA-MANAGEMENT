@@ -99,6 +99,14 @@ export const TEMPLATES: AutomationTemplate[] = [
     steps: [{ type: "product_check", config: {} }],
   },
   {
+    key: "shop_week_report",
+    name: "Shop-Wochenbericht",
+    description: "Jeden Montag um 8 Uhr (Berlin) bekommst du die Zahlen der letzten 7 Tage je Produkt: Umsatz, Werbekosten, Gewinn.",
+    trigger: "schedule",
+    triggerConfig: { frequency: "weekly", weekday: 1, hour: 8 },
+    steps: [{ type: "shop_week_report", config: {} }],
+  },
+  {
     key: "form_notify",
     name: "Kontaktformular: sofort benachrichtigen",
     description: "Bei jeder Formular-Einsendung bekommst du eine Benachrichtigung und der Lead die Kategorie nach Regeln.",

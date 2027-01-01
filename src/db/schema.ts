@@ -596,6 +596,10 @@ export const shopProducts = pgTable(
     testBudgetCents: integer("test_budget_cents").notNull().default(15000),
     testDays: integer("test_days").notNull().default(7),
     startedAt: timestamp("started_at", { withTimezone: true }),
+    /** Antworten des Produkt-Checks: Frage-Schlüssel zu ja oder nein. */
+    checks: jsonb("checks").$type<Record<string, string>>().notNull().default({}),
+    /** Von der KI erzeugte Textentwürfe. */
+    copy: jsonb("copy").$type<{ description: string; hooks: string[]; adTexts: string[]; faq: { q: string; a: string }[] } | null>(),
     createdAt: createdAt(),
   },
   (t) => [index("shop_products_ws_idx").on(t.workspaceId, t.status)],

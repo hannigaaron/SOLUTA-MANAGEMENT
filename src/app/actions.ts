@@ -614,3 +614,40 @@ export const importOrdersAction = safe(async (_p: ActionState, fd: FormData) => 
   revalidatePath("/shop", "layout");
   return { ok: `${r.imported} Bestellungen importiert, ${r.skipped} übersprungen (bereits vorhanden oder Folgezeilen).${r.problems.length ? " " + r.problems.join(" ") : ""}` };
 });
+
+export const shopCheckAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  const answers: Record<string, string> = {};
+  for (const [k, v] of fd.entries()) if (k.startsWith("q_")) answers[k.slice(2)] = String(v);
+  await shop.saveCheck(ctx, str(fd, "id"), answers);
+  revalidatePath("/shop", "layout");
+  return { ok: "Antworten gespeichert." };
+});
+
+export const shopCopyAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await shop.generateCopy(ctx, str(fd, "id"));
+  revalidatePath("/shop", "layout");
+  return { ok: "Textentwürfe erstellt. Prüfe sie, bevor du sie benutzt." };
+});
+
+export const shopStepAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await shop.setStepDone(ctx, str(fd, "key"), str(fd, "done") === "1");
+  revalidatePath("/shop", "layout");
+  return { ok: "Gespeichert." };
+});
+
+export const shopModeAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await shop.setSimpleMode(ctx, str(fd, "on") === "1");
+  revalidatePath("/", "layout");
+  return { ok: "Gespeichert." };
+});
+
+export const shopAutomationsAction = safe(async (_p: ActionState, _fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await shop.enableShopAutomations(ctx);
+  revalidatePath("/shop", "layout");
+  return { ok: "Eingeschaltet. Du bekommst täglich um 9 Uhr die Bewertung und montags um 8 Uhr den Wochenbericht." };
+});

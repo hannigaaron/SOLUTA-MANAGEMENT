@@ -8,7 +8,9 @@ import { Badge, Card, Field, inputCls, Notice, PageHeader } from "@/components/u
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { ConfirmButton } from "@/components/confirm-button";
 import { ProductForm } from "@/components/product-form";
-import { addOrderAction, addSpendAction, deleteShopProductAction, importOrdersAction, importSpendAction, shopProductStatusAction, setRefundAction } from "@/app/actions";
+import { CHECK_QUESTIONS } from "@/lib/shop-content";
+import { aiConfigured } from "@/server/ai/client";
+import { shopCheckAction, shopCopyAction, addOrderAction, addSpendAction, deleteShopProductAction, importOrdersAction, importSpendAction, shopProductStatusAction, setRefundAction } from "@/app/actions";
 
 export const metadata = { title: "Produkt-Test" };
 export const dynamic = "force-dynamic";
@@ -49,9 +51,42 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         ))}
       </div>
 
+      <Card title="Produkt-Check vor dem Test" className="mt-6">
+        <div className="mb-3 flex flex-wrap items-center gap-3"><Badge tone={r.check.verdict === "testen" ? "ok" : r.check.verdict === "offen" ? "neutral" : r.check.verdict === "ueberdenken" ? "warn" : "danger"}>{r.check.verdict === "testen" ? "Testen" : r.check.verdict === "offen" ? "Offen" : r.check.verdict === "ueberdenken" ? "Überdenken" : "Nicht testen"}</Badge><p className="text-sm">{r.check.text}</p></div>
+        {r.check.reasons.length > 0 && <ul className="mb-3 list-disc space-y-1 pl-5 text-sm text-muted">{r.check.reasons.map((x) => <li key={x}>{x}</li>)}</ul>}
+        {write ? (
+          <ActionForm action={shopCheckAction} className="space-y-3">
+            <input type="hidden" name="id" value={p.id} />
+            {CHECK_QUESTIONS.map((q) => (
+              <fieldset key={q.key} className="rounded-lg border border-line p-3">
+                <legend className="px-1 text-sm font-medium">{q.text}</legend>
+                <p className="mb-2 text-xs text-muted">{q.hint}</p>
+                <div className="flex gap-4 text-sm">{["ja", "nein"].map((v) => <label key={v} className="flex items-center gap-1.5"><input type="radio" name={`q_${q.key}`} value={v} defaultChecked={(p.checks as Record<string, string>)[q.key] === v} />{v === "ja" ? "Ja" : "Nein"}</label>)}</div>
+              </fieldset>
+            ))}
+            <SubmitButton variant="secondary">Check speichern</SubmitButton>
+          </ActionForm>
+        ) : null}
+      </Card>
+
       <Card title="Vorab-Rechnung aus deinen Annahmen" className="mt-6">
         <div className="flex flex-wrap items-center gap-3"><Badge tone={PRE_TONE[r.pre.verdict]}>{r.pre.verdict === "passt" ? "Passt" : r.pre.verdict === "knapp" ? "Knapp" : r.pre.verdict === "passt_nicht" ? "Passt nicht" : "Offen"}</Badge><p className="text-sm">{r.pre.text}</p></div>
         {r.pre.estimatedCpaCents !== null && <p className="mt-2 text-sm text-muted">Geschätzte Werbekosten pro Bestellung: {eur(r.pre.estimatedCpaCents)}. Das ist nur so gut wie deine Annahmen für Klickpreis und Conversion.</p>}
+      </Card>
+
+      <Card title="Textentwürfe mit KI" className="mt-6">
+        <p className="mb-3 text-sm text-muted">Die KI schreibt Produktbeschreibung, Video-Einstiege, Anzeigentexte und Kunden-Fragen. Sie erfindet keine Bewertungen oder Versprechen, aber du musst alles selbst prüfen. Je mehr du oben unter Notizen zum Produkt schreibst, desto besser wird das Ergebnis.</p>
+        {write && (aiConfigured() ? (
+          <ActionForm action={shopCopyAction}><input type="hidden" name="id" value={p.id} /><SubmitButton variant="secondary">{p.copy ? "Neu erstellen" : "Texte erstellen"}</SubmitButton></ActionForm>
+        ) : <Notice tone="warn">Die KI ist noch nicht eingerichtet. Ohne API-Schlüssel kann Soluta keine Texte schreiben.</Notice>)}
+        {p.copy && (
+          <div className="mt-4 space-y-4 text-sm">
+            <div><h3 className="font-medium">Produktbeschreibung</h3><p className="mt-1 whitespace-pre-wrap">{p.copy.description}</p></div>
+            <div><h3 className="font-medium">Video-Einstiege (erste 3 Sekunden)</h3><ul className="mt-1 list-disc space-y-1 pl-5">{p.copy.hooks.map((h) => <li key={h}>{h}</li>)}</ul></div>
+            <div><h3 className="font-medium">Anzeigentexte</h3><ul className="mt-1 space-y-2">{p.copy.adTexts.map((h) => <li key={h} className="rounded-lg bg-stone-50 p-2">{h}</li>)}</ul></div>
+            <div><h3 className="font-medium">Häufige Fragen</h3><dl className="mt-1 space-y-2">{p.copy.faq.map((f) => <div key={f.q}><dt className="font-medium">{f.q}</dt><dd className="text-muted">{f.a}</dd></div>)}</dl></div>
+          </div>
+        )}
       </Card>
 
       {write && (
@@ -92,7 +127,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       )}
 
       {write && (
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <details className="mt-6"><summary className="cursor-pointer text-sm font-medium text-brand">Viele Zahlen auf einmal importieren (Tabelle aus Shop oder Meta)</summary>
+        <div className="mt-3 grid gap-6 lg:grid-cols-2">
           <Card title="Bestellungen importieren (Shopify-Export)">
             <p className="mb-2 text-sm text-muted">Exportiere in Shopify unter Bestellungen die CSV-Datei, öffne sie in einem Texteditor und füge den Inhalt hier ein. Bereits importierte Bestellungen werden nicht doppelt gezählt. Achtung: Die Tabelle enthält alle Bestellungen, auch von anderen Produkten. Filtere sie vorher.</p>
             <ActionForm action={importOrdersAction} className="space-y-2" resetOnSuccess>
@@ -109,7 +145,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               <SubmitButton variant="secondary">Importieren</SubmitButton>
             </ActionForm>
           </Card>
-        </div>
+        </div></details>
       )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">

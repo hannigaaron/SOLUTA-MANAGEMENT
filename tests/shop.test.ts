@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import { makeTenant } from "./helpers";
 import { unitContributionCents, breakEvenCpaCents, breakEvenRoas, preCheck, totalsFor, verdictFor, dailyCapCents, type ProductEconomics } from "@/lib/shop-math";
 import { parseCsv, parseMoneyToCents, parseDay } from "@/lib/csv";
@@ -140,5 +140,108 @@ describe("Automation Produkt-Check", () => {
     // Testlauf schreibt keine Benachrichtigung
     const n = await db.select().from(schema.notifications).where(eq(schema.notifications.workspaceId, t.ctx.workspaceId));
     expect(n.length).toBe(0);
+  });
+});
+
+import { weeklyTasks, berlinDay, totalMinutes, type PlanProduct } from "@/lib/shop-plan";
+import { productCheck, CHECK_QUESTIONS, START_STEPS } from "@/lib/shop-content";
+import { saveCheck, generateCopy, shopOverview, enableShopAutomations, shopAutomationsOn, setStepDone, doneSteps, weekReport, setSimpleMode, isSimpleMode } from "@/server/shop";
+import { setLlmClientForTests, type LlmClient } from "@/server/ai/client";
+
+afterEach(() => setLlmClientForTests(null));
+
+const prod = (o: Partial<PlanProduct> = {}): PlanProduct => ({ id: "p1", name: "Gerät", status: "idea", verdict: "not_started", check: "offen", lastSpendDay: null, lastOrderDay: null, spendCents: 0, testBudgetCents: 15000, ...o });
+
+describe("Wochenaufgaben", () => {
+  it("ohne Produkt: erstes Produkt anlegen, danach Anleitung", () => {
+    const t = weeklyTasks([], 6, "2026-12-10");
+    expect(t[0].key).toBe("first");
+    expect(t.map((x) => x.key)).toContain("steps");
+  });
+  it("Idee durchläuft Check, Start, dann fehlende Ausgaben und Stopp", () => {
+    expect(weeklyTasks([prod()], 0, "2026-12-10").map((x) => x.key)).toEqual(["check:p1"]);
+    expect(weeklyTasks([prod({ check: "testen" })], 0, "2026-12-10")[0].key).toBe("start:p1");
+    const keys = weeklyTasks([prod({ status: "testing", check: "testen", verdict: "stop", lastSpendDay: "2026-12-05", lastOrderDay: "2026-12-05" })], 0, "2026-12-10").map((x) => x.key);
+    expect(keys).toEqual(expect.arrayContaining(["spend:p1", "orders:p1", "stop:p1"]));
+    expect(keys[0] === "spend:p1" || keys[0] === "stop:p1").toBe(true); // Priorität 1 zuerst
+  });
+  it("aktuelle Daten erzeugen keine Erinnerung, Skalieren wird vorgeschlagen", () => {
+    const t = weeklyTasks([prod({ status: "testing", verdict: "scale", lastSpendDay: "2026-12-09", lastOrderDay: "2026-12-09" })], 0, "2026-12-10");
+    expect(t.map((x) => x.key)).toEqual(["scale:p1"]);
+    expect(totalMinutes(t)).toBe(15);
+  });
+  it("Berlin-Tag", () => { expect(berlinDay(-1, new Date("2026-12-10T12:00:00Z"))).toBe("2026-12-09"); });
+});
+
+describe("Produkt-Check", () => {
+  const good = Object.fromEntries(CHECK_QUESTIONS.map((q) => [q.key, "ja" as const]));
+  const nums = { sellNetCents: 2513, cogsCents: 800, unitContributionCents: 1500 };
+  it("besteht bei allen Ja und guten Zahlen", () => { expect(productCheck(good, nums).verdict).toBe("testen"); });
+  it("rechtliches Nein ist ein Ausschluss", () => { expect(productCheck({ ...good, legal: "nein" }, nums).verdict).toBe("nicht_testen"); });
+  it("zu wenig Marge drückt das Ergebnis und nennt den Grund", () => {
+    const r = productCheck({ ...good, video: "nein", light: "nein" }, { sellNetCents: 1500, cogsCents: 800, unitContributionCents: 400 });
+    expect(r.verdict).toBe("ueberdenken");
+    expect(r.reasons.join(" ")).toContain("3-Fache");
+    expect(productCheck(good, { ...nums, unitContributionCents: 0 }).verdict).toBe("nicht_testen");
+  });
+  it("offen, solange Fragen fehlen", () => { expect(productCheck({}, nums).verdict).toBe("offen"); });
+});
+
+describe("Shop-System", () => {
+  it("Check speichern, Überblick, Schritte, einfacher Modus", async () => {
+    const t = await makeTenant();
+    const id = await saveProduct(t.ctx, input());
+    const good = Object.fromEntries(CHECK_QUESTIONS.map((q) => [q.key, "ja"]));
+    await saveCheck(t.ctx, id, { ...good, kaputt: "vielleicht" });
+    const ov = await shopOverview(t.ctx, "2026-12-10");
+    expect(ov.plan[0].check).toBe("testen");
+    expect(ov.tasks.map((x) => x.key)).toContain(`start:${id}`);
+    await setStepDone(t.ctx, "legal", true);
+    await setStepDone(t.ctx, "shop", true);
+    await setStepDone(t.ctx, "legal", false);
+    expect(await doneSteps(t.ctx)).toEqual(["shop"]);
+    await expect(setStepDone(t.ctx, "unbekannt", true)).rejects.toThrow();
+    expect(await isSimpleMode(t.ctx)).toBe(false);
+    await setSimpleMode(t.ctx, true);
+    expect(await isSimpleMode(t.ctx)).toBe(true);
+    expect(START_STEPS.length).toBe(6);
+  });
+
+  it("Automatik einschalten ist wiederholbar und legt je Vorlage genau eine an", async () => {
+    const t = await makeTenant();
+    expect(await shopAutomationsOn(t.ctx)).toBe(false);
+    await enableShopAutomations(t.ctx);
+    await enableShopAutomations(t.ctx);
+    expect(await shopAutomationsOn(t.ctx)).toBe(true);
+    const rows = await db.select().from(schema.automations).where(eq(schema.automations.workspaceId, t.ctx.workspaceId));
+    expect(rows.length).toBe(2);
+  });
+
+  it("Wochenbericht zählt nur die letzten 7 Tage", async () => {
+    const t = await makeTenant();
+    const id = await saveProduct(t.ctx, input());
+    await setProductStatus(t.ctx, id, "testing");
+    await addSpend(t.ctx, id, "2026-12-09", "10,00");
+    await addSpend(t.ctx, id, "2026-11-01", "99,00");
+    await addOrder(t.ctx, id, { externalId: "A", day: "2026-12-09", quantity: "1", gross: "29,90" });
+    await addOrder(t.ctx, id, { externalId: "B", day: "2026-11-01", quantity: "1", gross: "29,90" });
+    const r = await weekReport(t.ctx, "2026-12-10");
+    expect(r[0].totals.spendCents).toBe(1000);
+    expect(r[0].totals.orders).toBe(1);
+  });
+
+  it("KI-Texte: speichert validierte Entwürfe und gibt die Regeln an das Modell weiter", async () => {
+    const t = await makeTenant();
+    const id = await saveProduct(t.ctx, input({ notes: "Wärmefunktion, USB" }));
+    let seen = "";
+    const llm: LlmClient = { async create(req) { seen = String(req.messages[0].content); return { content: [{ type: "tool_use", id: "x", name: "save_copy", input: { description: "Beschreibung", hooks: ["a", "b", "c"], adTexts: ["t1", "t2"], faq: [{ q: "1", a: "1" }, { q: "2", a: "2" }, { q: "3", a: "3" }] } }], stopReason: "tool_use", usage: { input: 500, output: 300 } }; } };
+    setLlmClientForTests(llm);
+    await generateCopy(t.ctx, id);
+    expect(seen).toContain("Erfinde keine Zahlen");
+    expect(seen).toContain("Wärmefunktion");
+    const d = await getProductDetail(t.ctx, id);
+    expect(d!.report.product.copy!.hooks.length).toBe(3);
+    const other = await makeTenant();
+    await expect(generateCopy(other.ctx, id)).rejects.toThrow();
   });
 });

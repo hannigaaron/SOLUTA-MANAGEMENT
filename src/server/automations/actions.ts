@@ -148,6 +148,27 @@ export const ACTIONS: Record<string, ActionDef> = {
       return { output: { products: list.length, recipients: members.length, body } };
     },
   },
+  shop_week_report: {
+    type: "shop_week_report",
+    label: "Shop-Wochenbericht",
+    description: "Fasst die letzten 7 Tage je Produkt zusammen: Ausgaben, Bestellungen, Umsatz und Gewinn nach Werbung. Schickt dir das als Benachrichtigung.",
+    needsLead: false,
+    fields: [],
+    async run(env) {
+      const { weekReport } = await import("@/server/shop");
+      const list = await weekReport(env.ctx);
+      if (list.length === 0) return { output: { preview: "Keine Produkte im Test oder in der Skalierung.", products: 0 } };
+      const eur = (c: number) => (c / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
+      const sum = list.reduce((a, x) => ({ spend: a.spend + x.totals.spendCents, gross: a.gross + x.totals.grossCents, profit: a.profit + x.totals.profitCents, orders: a.orders + x.totals.orders }), { spend: 0, gross: 0, profit: 0, orders: 0 });
+      const lines = list.map((x) => `${x.name}: ${x.totals.orders} Bestellungen, Umsatz ${eur(x.totals.grossCents)}, Werbung ${eur(x.totals.spendCents)}, Gewinn ${eur(x.totals.profitCents)}.`);
+      const body = `Letzte 7 Tage gesamt: Umsatz ${eur(sum.gross)}, Werbung ${eur(sum.spend)}, Gewinn nach Werbung ${eur(sum.profit)}. ${lines.join(" ")}`;
+      const title = "Shop-Wochenbericht";
+      if (env.dry) return { output: { preview: `${title}: ${body}` } };
+      const members = await db.select({ userId: schema.memberships.userId }).from(schema.memberships).where(and(eq(schema.memberships.workspaceId, env.ctx.workspaceId), inArray(schema.memberships.role, ["owner", "admin", "manager"])));
+      for (const m of members) await db.insert(schema.notifications).values({ workspaceId: env.ctx.workspaceId, userId: m.userId, title, body, href: "/shop" });
+      return { output: { products: list.length, recipients: members.length, body } };
+    },
+  },
   send_email: {
     type: "send_email",
     label: "E-Mail vorbereiten oder senden",

@@ -5,7 +5,12 @@ import { assertCan } from "@/lib/rbac";
 import { UserError } from "@/lib/errors";
 import { audit } from "@/lib/audit";
 import { findCol, parseCsv, parseDay, parseMoneyToCents } from "@/lib/csv";
-import { breakEvenCpaCents, breakEvenRoas, dailyCapCents, preCheck, totalsFor, unitContributionCents, verdictFor, type ProductEconomics } from "@/lib/shop-math";
+import { z } from "zod";
+import { generateStructured } from "@/server/ai/command";
+import { productCheck, START_STEPS, type CheckAnswers } from "@/lib/shop-content";
+import { berlinDay, weeklyTasks, type PlanProduct } from "@/lib/shop-plan";
+import { saveProfile, getWorkspace } from "@/server/workspace";
+import { netOf, breakEvenCpaCents, breakEvenRoas, dailyCapCents, preCheck, totalsFor, unitContributionCents, verdictFor, type ProductEconomics } from "@/lib/shop-math";
 
 type Row = typeof schema.shopProducts.$inferSelect;
 
@@ -99,6 +104,7 @@ export async function productReport(ctx: Ctx, p: Row) {
     breakEvenCpaCents: breakEvenCpaCents(eco),
     breakEvenRoas: breakEvenRoas(eco),
     dailyCapCents: dailyCapCents(p.testBudgetCents, p.testDays),
+    check: productCheck(p.checks as CheckAnswers, { sellNetCents: netOf(p.sellPriceCents, Number(p.vatPct)), cogsCents: p.cogsCents, unitContributionCents: unitContributionCents(eco) }),
     pre: preCheck(eco, p.assumedCpcCents, p.assumedCvrPct === null ? null : Number(p.assumedCvrPct)),
     totals,
     verdict: verdictFor(eco, totals, p.testBudgetCents),
@@ -220,4 +226,113 @@ export async function testingVerdicts(ctx: Ctx) {
     out.push({ id: p.id, name: p.name, verdict: r.verdict, totals: r.totals, breakEvenRoas: r.breakEvenRoas });
   }
   return out;
+}
+
+export async function saveCheck(ctx: Ctx, id: string, answers: Record<string, string>) {
+  assertCan(ctx.role, "shop:write");
+  const clean: Record<string, string> = {};
+  for (const [k, v] of Object.entries(answers)) if (v === "ja" || v === "nein") clean[k] = v;
+  const res = await db.update(schema.shopProducts).set({ checks: clean }).where(and(eq(schema.shopProducts.id, id), eq(schema.shopProducts.workspaceId, ctx.workspaceId))).returning({ id: schema.shopProducts.id });
+  if (!res[0]) throw new UserError("Produkt nicht gefunden.");
+}
+
+const copySchema = z.object({
+  description: z.string().describe("Produktbeschreibung für die Produktseite, 80 bis 150 Wörter, ohne Übertreibung"),
+  hooks: z.array(z.string()).min(3).max(6).describe("Kurze Einstiegssätze für die ersten 3 Sekunden eines Videos"),
+  adTexts: z.array(z.string()).min(2).max(4).describe("Anzeigentexte mit 2 bis 4 Sätzen"),
+  faq: z.array(z.object({ q: z.string(), a: z.string() })).min(3).max(6),
+});
+
+/** Entwürfe für Produktseite und Anzeigen. Die Regeln stehen im Auftrag an die KI und müssen trotzdem von Menschen geprüft werden. */
+export async function generateCopy(ctx: Ctx, id: string) {
+  assertCan(ctx.role, "shop:write");
+  const p = await getRow(ctx, id);
+  if (!p) throw new UserError("Produkt nicht gefunden.");
+  const eur = (c: number) => (c / 100).toFixed(2).replace(".", ",");
+  const out = await generateStructured(ctx, {
+    instruction: `Schreibe Textentwürfe für einen deutschen Onlineshop (Dropshipping).
+Produkt: ${p.name}
+Verkaufspreis: ${eur(p.sellPriceCents)} Euro
+Notizen des Shop-Betreibers: ${p.notes ?? "keine"}
+Regeln: Schreibe nur Eigenschaften, die aus Name und Notizen hervorgehen. Erfinde keine Zahlen, Tests, Siegel, Bewertungen, Kundenzitate oder Herkunftsangaben. Mache keine Heilversprechen und keine Gesundheitsaussagen. Erfinde keine Verknappung wie "nur noch 3 Stück" und keine falschen Rabatte. Schreibe einfach und konkret, ohne Gedankenstriche. In die FAQ kommen nur Antworten, die du sicher geben kannst. Unsichere Punkte beantwortest du mit "[Bitte beim Lieferanten prüfen]".`,
+    schema: copySchema, toolName: "save_copy", toolDescription: "Speichert die Textentwürfe", maxTokens: 3000,
+  });
+  await db.update(schema.shopProducts).set({ copy: out }).where(and(eq(schema.shopProducts.id, id), eq(schema.shopProducts.workspaceId, ctx.workspaceId)));
+  return out;
+}
+
+const STEP_KEYS = START_STEPS.map((s) => s.key);
+
+export async function doneSteps(ctx: Ctx): Promise<string[]> {
+  const ws = await getWorkspace(ctx);
+  const raw = String((ws.profile as Record<string, unknown>).shopSteps ?? "");
+  return raw.split(",").filter((k) => STEP_KEYS.includes(k));
+}
+
+export async function setStepDone(ctx: Ctx, key: string, done: boolean) {
+  if (!STEP_KEYS.includes(key)) throw new UserError("Unbekannter Schritt.");
+  const cur = new Set(await doneSteps(ctx));
+  if (done) cur.add(key); else cur.delete(key);
+  await saveProfile(ctx, { profile: { shopSteps: [...cur].join(",") } });
+}
+
+export async function isSimpleMode(ctx: Ctx) {
+  const ws = await getWorkspace(ctx);
+  return String((ws.profile as Record<string, unknown>).shopMode ?? "") === "1";
+}
+
+export async function setSimpleMode(ctx: Ctx, on: boolean) {
+  await saveProfile(ctx, { profile: { shopMode: on ? "1" : "0" } });
+}
+
+/** Alles, was das Cockpit braucht: Produkte mit Kennzahlen und die Aufgaben dieser Woche. */
+export async function shopOverview(ctx: Ctx, today = berlinDay()) {
+  const reports = await listProductReports(ctx);
+  const days = await db.select({
+    id: schema.shopProducts.id,
+    lastSpend: sql<string | null>`(select max(day)::text from shop_ad_spend s where s.product_id = ${schema.shopProducts.id})`,
+    lastOrder: sql<string | null>`(select max(ordered_at)::text from shop_orders o where o.product_id = ${schema.shopProducts.id})`,
+  }).from(schema.shopProducts).where(eq(schema.shopProducts.workspaceId, ctx.workspaceId));
+  const byId = new Map(days.map((d) => [d.id, d]));
+  const plan: PlanProduct[] = reports.map((r) => ({
+    id: r.product.id, name: r.product.name, status: r.product.status as PlanProduct["status"], verdict: r.verdict.key, check: r.check.verdict,
+    lastSpendDay: byId.get(r.product.id)?.lastSpend ?? null, lastOrderDay: byId.get(r.product.id)?.lastOrder ?? null,
+    spendCents: r.totals.spendCents, testBudgetCents: r.product.testBudgetCents,
+  }));
+  const done = await doneSteps(ctx);
+  return { reports, plan, stepsDone: done, tasks: weeklyTasks(plan, STEP_KEYS.length - done.length, today) };
+}
+
+/** Zahlen der letzten 7 Tage je Produkt im Test oder in der Skalierung. */
+export async function weekReport(ctx: Ctx, today = berlinDay()) {
+  const from = berlinDay(-7, new Date(`${today}T12:00:00Z`));
+  const rows = await db.select().from(schema.shopProducts).where(and(eq(schema.shopProducts.workspaceId, ctx.workspaceId), sql`${schema.shopProducts.status} in ('testing','scaling')`));
+  const out = [];
+  for (const p of rows) {
+    const orders = await db.select().from(schema.shopOrders).where(and(eq(schema.shopOrders.productId, p.id), eq(schema.shopOrders.workspaceId, ctx.workspaceId), sql`${schema.shopOrders.orderedAt} >= ${from}`));
+    const [sp] = await db.select({ s: sql<number>`coalesce(sum(${schema.shopAdSpend.spendCents}),0)::int` }).from(schema.shopAdSpend).where(and(eq(schema.shopAdSpend.productId, p.id), eq(schema.shopAdSpend.workspaceId, ctx.workspaceId), sql`${schema.shopAdSpend.day} >= ${from}`));
+    out.push({ id: p.id, name: p.name, totals: totalsFor(toEconomics(p), orders, sp.s) });
+  }
+  return out;
+}
+
+const SHOP_AUTOMATIONS = ["product_test_daily", "shop_week_report"];
+
+export async function shopAutomationsOn(ctx: Ctx): Promise<boolean> {
+  const rows = await db.select({ k: schema.automations.templateKey, s: schema.automations.status }).from(schema.automations).where(eq(schema.automations.workspaceId, ctx.workspaceId));
+  return SHOP_AUTOMATIONS.every((k) => rows.some((r) => r.k === k && r.s === "active"));
+}
+
+/** Legt die beiden Shop-Automationen an und aktiviert sie. Vorhandene werden nicht doppelt angelegt. */
+export async function enableShopAutomations(ctx: Ctx) {
+  assertCan(ctx.role, "automations:write");
+  const { TEMPLATES } = await import("@/server/automations/templates");
+  const { saveAutomation, setAutomationStatus } = await import("@/server/automations/engine");
+  const rows = await db.select().from(schema.automations).where(eq(schema.automations.workspaceId, ctx.workspaceId));
+  for (const key of SHOP_AUTOMATIONS) {
+    const t = TEMPLATES.find((x) => x.key === key)!;
+    let a = rows.find((r) => r.templateKey === key);
+    if (!a) a = await saveAutomation(ctx, { name: t.name, description: t.description, triggerType: t.trigger, triggerConfig: t.triggerConfig, steps: t.steps, templateKey: key });
+    if (a.status !== "active") await setAutomationStatus(ctx, a.id, "active");
+  }
 }
