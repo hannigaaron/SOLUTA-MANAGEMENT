@@ -53,6 +53,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
 
       <Card title="Produkt-Check vor dem Test" className="mt-6">
         <div className="mb-3 flex flex-wrap items-center gap-3"><Badge tone={r.check.verdict === "testen" ? "ok" : r.check.verdict === "offen" ? "neutral" : r.check.verdict === "ueberdenken" ? "warn" : "danger"}>{r.check.verdict === "testen" ? "Testen" : r.check.verdict === "offen" ? "Offen" : r.check.verdict === "ueberdenken" ? "Überdenken" : "Nicht testen"}</Badge><p className="text-sm">{r.check.text}</p></div>
+        {r.check.reasons.length > 0 && <p className="mb-1 text-sm font-medium">Das spricht dagegen:</p>}
         {r.check.reasons.length > 0 && <ul className="mb-3 list-disc space-y-1 pl-5 text-sm text-muted">{r.check.reasons.map((x) => <li key={x}>{x}</li>)}</ul>}
         {write ? (
           <ActionForm action={shopCheckAction} className="space-y-3">

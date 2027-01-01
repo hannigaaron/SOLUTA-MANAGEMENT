@@ -196,6 +196,13 @@ describe("Shop-System", () => {
     const ov = await shopOverview(t.ctx, "2026-12-10");
     expect(ov.plan[0].check).toBe("testen");
     expect(ov.tasks.map((x) => x.key)).toContain(`start:${id}`);
+    await setProductStatus(t.ctx, id, "testing");
+    await addSpend(t.ctx, id, "2026-12-09", "12,00");
+    await addOrder(t.ctx, id, { externalId: "Z1", day: "2026-12-08", quantity: "1", gross: "29,90" });
+    const ov2 = await shopOverview(t.ctx, "2026-12-10");
+    expect(ov2.plan[0].lastSpendDay).toBe("2026-12-09");
+    expect(ov2.plan[0].lastOrderDay).toBe("2026-12-08");
+    expect(ov2.tasks.map((x) => x.key)).not.toContain(`spend:${id}`);
     await setStepDone(t.ctx, "legal", true);
     await setStepDone(t.ctx, "shop", true);
     await setStepDone(t.ctx, "legal", false);

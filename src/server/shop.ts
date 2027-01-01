@@ -290,8 +290,8 @@ export async function shopOverview(ctx: Ctx, today = berlinDay()) {
   const reports = await listProductReports(ctx);
   const days = await db.select({
     id: schema.shopProducts.id,
-    lastSpend: sql<string | null>`(select max(day)::text from shop_ad_spend s where s.product_id = ${schema.shopProducts.id})`,
-    lastOrder: sql<string | null>`(select max(ordered_at)::text from shop_orders o where o.product_id = ${schema.shopProducts.id})`,
+    lastSpend: sql<string | null>`(select max(day)::text from shop_ad_spend s where s.product_id = shop_products.id)`,
+    lastOrder: sql<string | null>`(select max(ordered_at)::text from shop_orders o where o.product_id = shop_products.id)`,
   }).from(schema.shopProducts).where(eq(schema.shopProducts.workspaceId, ctx.workspaceId));
   const byId = new Map(days.map((d) => [d.id, d]));
   const plan: PlanProduct[] = reports.map((r) => ({
