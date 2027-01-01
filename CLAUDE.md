@@ -44,10 +44,10 @@ Details in ARCHITECTURE.md. Wichtigste Regeln:
 
 ## Stand
 
-Gebaut und getestet (54 Tests, 16-Schritt-Browser-E2E): Auth, Mandanten, Rollen, Onboarding, CRM, Funnels und Formulare, Automationen inklusive Zeitplan, KI-Assistent mit Freigaben, Agentur-Dashboard, Passwort-Reset, Einladungen, Stripe-Webhook, Checkout und Portal, eigene Domains, Demo-Modus.
+Gebaut und getestet (54 Tests, 16-Schritt-Browser-E2E): Auth, Mandanten, Rollen, Onboarding, CRM, Funnels und Formulare, Automationen inklusive Zeitplan, KI-Assistent mit Freigaben, Agentur-Dashboard, Passwort-Reset, Einladungen, Stripe-Webhook, Checkout und Portal, eigene Domains, Demo-Modus, Produkt-Tests für Dropshipping (/shop: Gewinn, Break-even, Kill/Scale-Regeln, CSV-Import, tägliche Automation).
 
 NICHT mit echten Konten getestet: Anthropic API (nur Testmodell), SMTP-Versand, Stripe Checkout, echtes DNS und Zertifikate.
-NICHT gebaut: Meta und Google Ads, Social-Veröffentlichung, OAuth-Integrationen, Kalender, eingehende Webhooks, PDF-Export, White-Label.
+NICHT gebaut: Automatischer Abruf von Werbeausgaben (Meta) und Bestellungen (Shopify) per API, Lieferanten-Bestellung, Meta und Google Ads, Social-Veröffentlichung, OAuth-Integrationen, Kalender, eingehende Webhooks, PDF-Export, White-Label.
 Reihenfolge der nächsten Schritte steht in ROADMAP.md. Was der Auftraggeber liefern muss, steht dort ebenfalls.
 
 ## Offenes Problem

@@ -537,3 +537,72 @@ export const removeDomainAction = safe(async (_p: ActionState, fd: FormData) => 
   revalidatePath("/domains");
   return { ok: "Domain entfernt." };
 });
+
+// ───────── Shop: Produkt-Tests ─────────
+import * as shop from "@/server/shop";
+
+function shopProductInput(fd: FormData): shop.ProductInput {
+  return {
+    id: str(fd, "id") || undefined, name: str(fd, "name"), supplierUrl: str(fd, "supplierUrl"), notes: str(fd, "notes"),
+    sellPrice: str(fd, "sellPrice"), vatPct: str(fd, "vatPct"), cogs: str(fd, "cogs"), shippingCost: str(fd, "shippingCost"),
+    feePct: str(fd, "feePct"), feeFixed: str(fd, "feeFixed"), returnRatePct: str(fd, "returnRatePct"),
+    assumedCpc: str(fd, "assumedCpc"), assumedCvrPct: str(fd, "assumedCvrPct"), testBudget: str(fd, "testBudget"), testDays: str(fd, "testDays"),
+  };
+}
+
+export const saveShopProductAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  const isNew = !str(fd, "id");
+  const id = await shop.saveProduct(ctx, shopProductInput(fd));
+  revalidatePath("/shop");
+  if (isNew) redirect(`/shop/${id}`);
+  return { ok: "Gespeichert. Die Zahlen unten sind neu berechnet." };
+});
+
+export const shopProductStatusAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await shop.setProductStatus(ctx, str(fd, "id"), str(fd, "status"));
+  revalidatePath("/shop", "layout");
+  return { ok: "Status geändert." };
+});
+
+export const deleteShopProductAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await shop.deleteProduct(ctx, str(fd, "id"));
+  redirect("/shop");
+});
+
+export const addSpendAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await shop.addSpend(ctx, str(fd, "id"), str(fd, "day"), str(fd, "amount"), str(fd, "clicks"));
+  revalidatePath("/shop", "layout");
+  return { ok: "Werbeausgabe gespeichert." };
+});
+
+export const addOrderAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await shop.addOrder(ctx, str(fd, "id"), { externalId: str(fd, "externalId"), day: str(fd, "day"), quantity: str(fd, "quantity"), gross: str(fd, "gross"), refund: str(fd, "refund") });
+  revalidatePath("/shop", "layout");
+  return { ok: "Bestellung gespeichert." };
+});
+
+export const setRefundAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await shop.setRefund(ctx, str(fd, "orderId"), str(fd, "refund"));
+  revalidatePath("/shop", "layout");
+  return { ok: "Erstattung gespeichert." };
+});
+
+export const importSpendAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  const r = await shop.importSpendCsv(ctx, str(fd, "id"), str(fd, "csv"));
+  revalidatePath("/shop", "layout");
+  return { ok: `${r.imported} Tage importiert, ${r.skipped} übersprungen.${r.problems.length ? " " + r.problems.join(" ") : ""}` };
+});
+
+export const importOrdersAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  const r = await shop.importOrdersCsv(ctx, str(fd, "id"), str(fd, "csv"));
+  revalidatePath("/shop", "layout");
+  return { ok: `${r.imported} Bestellungen importiert, ${r.skipped} übersprungen (bereits vorhanden oder Folgezeilen).${r.problems.length ? " " + r.problems.join(" ") : ""}` };
+});

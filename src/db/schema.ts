@@ -11,6 +11,8 @@ import {
   uniqueIndex,
   uuid,
   bigint,
+  date,
+  numeric,
 } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().default(sql`gen_random_uuid()`);
@@ -556,4 +558,66 @@ export const webhookEvents = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("webhook_events_uq").on(t.provider, t.externalId)],
+);
+
+// ───────────── Dropshipping: Produkt-Tests ─────────────
+
+export const shopProducts = pgTable(
+  "shop_products",
+  {
+    id: id(),
+    workspaceId: workspaceRef(),
+    name: text("name").notNull(),
+    supplierUrl: text("supplier_url"),
+    notes: text("notes"),
+    status: text("status").notNull().default("idea"), // idea | testing | scaling | stopped
+    /** Alle Beträge in Cent. Verkaufspreis ist brutto. */
+    sellPriceCents: integer("sell_price_cents").notNull().default(0),
+    vatPct: numeric("vat_pct", { precision: 5, scale: 2 }).notNull().default("19"),
+    cogsCents: integer("cogs_cents").notNull().default(0),
+    shippingCostCents: integer("shipping_cost_cents").notNull().default(0),
+    feePct: numeric("fee_pct", { precision: 5, scale: 2 }).notNull().default("2.9"),
+    feeFixedCents: integer("fee_fixed_cents").notNull().default(30),
+    returnRatePct: numeric("return_rate_pct", { precision: 5, scale: 2 }).notNull().default("10"),
+    /** Annahmen für die Vorab-Rechnung. */
+    assumedCpcCents: integer("assumed_cpc_cents"),
+    assumedCvrPct: numeric("assumed_cvr_pct", { precision: 5, scale: 2 }),
+    testBudgetCents: integer("test_budget_cents").notNull().default(15000),
+    testDays: integer("test_days").notNull().default(7),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("shop_products_ws_idx").on(t.workspaceId, t.status)],
+);
+
+export const shopAdSpend = pgTable(
+  "shop_ad_spend",
+  {
+    id: id(),
+    workspaceId: workspaceRef(),
+    productId: uuid("product_id").notNull().references(() => shopProducts.id, { onDelete: "cascade" }),
+    day: date("day", { mode: "string" }).notNull(),
+    spendCents: integer("spend_cents").notNull(),
+    clicks: integer("clicks"),
+    source: text("source").notNull().default("manual"), // manual | csv
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("shop_ad_spend_day_uq").on(t.productId, t.day)],
+);
+
+export const shopOrders = pgTable(
+  "shop_orders",
+  {
+    id: id(),
+    workspaceId: workspaceRef(),
+    productId: uuid("product_id").notNull().references(() => shopProducts.id, { onDelete: "cascade" }),
+    externalId: text("external_id").notNull(),
+    orderedAt: date("ordered_at", { mode: "string" }).notNull(),
+    quantity: integer("quantity").notNull().default(1),
+    grossCents: integer("gross_cents").notNull(),
+    refundCents: integer("refund_cents").notNull().default(0),
+    source: text("source").notNull().default("manual"), // manual | csv
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("shop_orders_ext_uq").on(t.workspaceId, t.externalId), index("shop_orders_product_idx").on(t.productId, t.orderedAt)],
 );

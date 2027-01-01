@@ -24,3 +24,10 @@ Agentur-Dashboard, Zeitplan-Trigger, Passwort-Reset, Einladungs-Mails, Stripe Ch
 - Hosting und Domain, HTTPS
 - Rechtliches: Impressum, Datenschutzerklärung, AV-Vertrag, Einwilligungstexte, Prüfung durch Anwalt
 - Developer-Zugänge für Meta und Google, falls Ads gewünscht sind
+
+
+## Dropshipping (Produkt-Tests)
+
+Gebaut: Produkt-Rechner, Test-Regeln, manuelle Eingabe und CSV-Import, tägliche Bewertung per Automation.
+
+Als Nächstes: Shopify-Anbindung (Bestellungen per Admin API), Meta Marketing API (Ausgaben lesen, Anzeigen nur nach Freigabe pausieren), Rechtstexte für den Shop (Impressum, Widerruf, Datenschutz), Bestellstatus-Mails an Kunden.

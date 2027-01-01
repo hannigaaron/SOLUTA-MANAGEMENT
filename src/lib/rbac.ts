@@ -13,6 +13,7 @@ export type Permission =
   | "read"
   | "crm:write"
   | "content:write"
+  | "shop:write"
   | "funnels:write"
   | "automations:write"
   | "ai:use"
@@ -26,14 +27,14 @@ export type Permission =
   | "workspace:delete";
 
 const ALL: Permission[] = [
-  "read", "crm:write", "content:write", "funnels:write", "automations:write", "ai:use", "agents:write",
+  "read", "crm:write", "content:write", "shop:write", "funnels:write", "automations:write", "ai:use", "agents:write",
   "approvals:decide", "integrations:manage", "team:manage", "billing:manage", "workspace:manage", "data:export", "workspace:delete",
 ];
 
 const GRANTS: Record<Role, Permission[]> = {
   owner: ALL,
   admin: ALL.filter((p) => p !== "workspace:delete" && p !== "billing:manage"),
-  manager: ["read", "crm:write", "content:write", "funnels:write", "automations:write", "ai:use", "agents:write", "approvals:decide"],
+  manager: ["read", "crm:write", "content:write", "shop:write", "funnels:write", "automations:write", "ai:use", "agents:write", "approvals:decide"],
   member: ["read", "crm:write", "content:write", "ai:use"],
   viewer: ["read"],
 };

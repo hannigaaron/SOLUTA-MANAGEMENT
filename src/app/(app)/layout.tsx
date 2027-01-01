@@ -18,6 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/dashboard", label: "Dashboard", icon: "◧" },
     { href: "/assistant", label: "KI-Assistent", icon: "✦" },
     { href: "/marketing", label: "Marketing", icon: "✎" },
+    { href: "/shop", label: "Produkt-Tests", icon: "◈" },
     { href: "/funnels", label: "Funnels", icon: "⏷" },
     { href: "/crm", label: "CRM", icon: "☰" },
     { href: "/automations", label: "Automationen", icon: "⚙" },

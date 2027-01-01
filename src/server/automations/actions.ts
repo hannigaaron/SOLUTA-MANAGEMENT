@@ -124,6 +124,30 @@ export const ACTIONS: Record<string, ActionDef> = {
       return { output: { recipients: members.length, body } };
     },
   },
+  product_check: {
+    type: "product_check",
+    label: "Produkt-Tests prüfen",
+    description: "Bewertet alle Produkte im Status Im Test nach deinen Regeln und schickt dir eine Benachrichtigung mit Empfehlung (stoppen, weiter testen, skalieren). Sie weist auch darauf hin, wenn Werbeausgaben von gestern fehlen.",
+    needsLead: false,
+    fields: [],
+    async run(env) {
+      const { testingVerdicts } = await import("@/server/shop");
+      const list = await testingVerdicts(env.ctx);
+      if (list.length === 0) return { output: { preview: "Keine Produkte im Status Im Test.", products: 0 } };
+      const y = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date(Date.now() - 86400_000));
+      const withSpend = await db.select({ p: schema.shopAdSpend.productId }).from(schema.shopAdSpend).where(and(eq(schema.shopAdSpend.workspaceId, env.ctx.workspaceId), eq(schema.shopAdSpend.day, y)));
+      const have = new Set(withSpend.map((x) => x.p));
+      const eur = (c: number) => (c / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
+      const lines = list.map((x) => `${x.name}: ${x.verdict.label}. Ausgaben ${eur(x.totals.spendCents)}, ${x.totals.orders} Bestellungen, Gewinn ${eur(x.totals.profitCents)}.`);
+      const missing = list.filter((x) => !have.has(x.id)).map((x) => x.name);
+      const body = lines.join(" ") + (missing.length ? ` Für gestern fehlen Werbeausgaben bei: ${missing.join(", ")}.` : "");
+      const title = "Produkt-Tests: Tagesüberblick";
+      if (env.dry) return { output: { preview: `${title}: ${body}` } };
+      const members = await db.select({ userId: schema.memberships.userId }).from(schema.memberships).where(and(eq(schema.memberships.workspaceId, env.ctx.workspaceId), inArray(schema.memberships.role, ["owner", "admin", "manager"])));
+      for (const m of members) await db.insert(schema.notifications).values({ workspaceId: env.ctx.workspaceId, userId: m.userId, title, body, href: "/shop" });
+      return { output: { products: list.length, recipients: members.length, body } };
+    },
+  },
   send_email: {
     type: "send_email",
     label: "E-Mail vorbereiten oder senden",

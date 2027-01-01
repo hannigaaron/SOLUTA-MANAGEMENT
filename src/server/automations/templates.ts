@@ -73,6 +73,14 @@ export const TEMPLATES: AutomationTemplate[] = [
     steps: [{ type: "weekly_summary", config: {} }],
   },
   {
+    key: "product_test_daily",
+    name: "Produkt-Tests täglich prüfen",
+    description: "Jeden Tag um 9 Uhr (Berlin) bewertet Soluta alle Produkte im Test und sagt dir, ob du stoppen, weiter testen oder skalieren sollst. Sie erinnert dich auch an fehlende Werbeausgaben.",
+    trigger: "schedule",
+    triggerConfig: { frequency: "daily", hour: 9 },
+    steps: [{ type: "product_check", config: {} }],
+  },
+  {
     key: "form_notify",
     name: "Kontaktformular: sofort benachrichtigen",
     description: "Bei jeder Formular-Einsendung bekommst du eine Benachrichtigung und der Lead die Kategorie nach Regeln.",
