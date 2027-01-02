@@ -7,7 +7,7 @@ import { safe, str, type ActionState } from "@/lib/action";
 import { UserError } from "@/lib/errors";
 import { rateLimit } from "@/lib/rate-limit";
 import { SESSION_COOKIE, WS_COOKIE, requireCtx, setSessionCookie, setWorkspaceCookie, getSession } from "@/lib/session";
-import { requestPasswordReset, resetPassword, login, registerAccount, destroySession, createWorkspaceInOrg, buildCtx } from "@/server/accounts";
+import { requestPasswordReset, resetPassword, login, registerAccount, registrationOpen, destroySession, createWorkspaceInOrg, buildCtx } from "@/server/accounts";
 import * as crm from "@/server/crm";
 import * as funnels from "@/server/funnels";
 import * as auto from "@/server/automations/engine";
@@ -56,6 +56,7 @@ export const registerAction = safe(async (_p: ActionState, fd: FormData) => {
   const ip = await clientIp();
   if (!(await rateLimit(`register:${ip}`, 5, 60 * 60_000)).ok) throw new UserError("Zu viele Registrierungen von dieser Adresse. Bitte versuche es später erneut.");
   if (str(fd, "terms") !== "on") throw new UserError("Bitte akzeptiere die Nutzungsbedingungen und die Datenschutzhinweise.");
+  if (!(await registrationOpen())) throw new UserError("Die Registrierung ist geschlossen.", "Bitte den Inhaber um eine Einladung.");
   const r = await registerAccount({ name: str(fd, "name"), email: str(fd, "email"), password: str(fd, "password"), workspaceName: str(fd, "workspaceName") });
   await setSessionCookie(r.session.token);
   await setWorkspaceCookie(r.workspaceId);
@@ -552,7 +553,7 @@ import { isShopEdition, homePath } from "@/lib/edition";
 
 function shopProductInput(fd: FormData): shop.ProductInput {
   return {
-    id: str(fd, "id") || undefined, name: str(fd, "name"), supplierUrl: str(fd, "supplierUrl"), notes: str(fd, "notes"), shopifyRef: str(fd, "shopifyRef"),
+    id: str(fd, "id") || undefined, name: str(fd, "name"), supplierUrl: str(fd, "supplierUrl"), notes: str(fd, "notes"), shopifyRef: str(fd, "shopifyRef"), metaRef: str(fd, "metaRef"),
     sellPrice: str(fd, "sellPrice"), vatPct: str(fd, "vatPct"), cogs: str(fd, "cogs"), shippingCost: str(fd, "shippingCost"),
     feePct: str(fd, "feePct"), feeFixed: str(fd, "feeFixed"), returnRatePct: str(fd, "returnRatePct"),
     assumedCpc: str(fd, "assumedCpc"), assumedCvrPct: str(fd, "assumedCvrPct"), testBudget: str(fd, "testBudget"), testDays: str(fd, "testDays"),
@@ -735,28 +736,84 @@ export const deleteCreativeAction = safe(async (_p: ActionState, fd: FormData) =
 
 // ───────── Verbindungen: Shopify und Claude-Zugang ─────────
 import * as shopifyApi from "@/server/shopify";
+import * as metaAds from "@/server/meta-ads";
 import * as apiTokens from "@/server/api-tokens";
 
 export const connectShopifyAction = safe(async (_p: ActionState, fd: FormData) => {
   const { ctx } = await requireCtx();
-  await shopifyApi.connectShopify(ctx, str(fd, "shop"), str(fd, "token"));
+  await shopifyApi.connectShopify(ctx, { shop: str(fd, "shop"), clientId: str(fd, "clientId"), clientSecret: str(fd, "clientSecret"), token: str(fd, "token") });
+  const r = await shopifyApi.syncShopifyOrders(ctx, { days: 60 });
+  await shop.enableShopAutomations(ctx);
   revalidatePath("/shop", "layout");
-  return { ok: "Shopify ist verbunden. Die Verbindung wurde geprüft." };
+  return { ok: `Shopify ist verbunden. ${shopifyText(r)} Ab jetzt läuft das jeden Morgen automatisch.` };
 });
 
-export const syncShopifyAction = safe(async (_p: ActionState, fd: FormData) => {
+function shopifyText(r: shopifyApi.SyncResult) {
+  const parts = [`${r.imported} neue Bestellungen, ${r.updated} aktualisiert.`];
+  if (r.skippedUnpaid) parts.push(`${r.skippedUnpaid} noch nicht bezahlt, die kommen nach der Zahlung.`);
+  if (r.unmatched) parts.push(`${r.unmatched} Positionen passen zu keinem Produkt (${r.unmatchedTitles.join(", ")}). Trage im Produkt die Shopify-Kennung ein.`);
+  return parts.join(" ");
+}
+
+function metaText(r: metaAds.SpendSync) {
+  const parts = [`${r.days} Tageswerte übernommen.`];
+  if (r.keptManual) parts.push(`${r.keptManual} von Hand eingetragene Tage blieben unverändert.`);
+  if (r.unmatched.length) parts.push(`Diese Kampagnen passen zu keinem Produkt: ${r.unmatched.join(", ")}. Trage im Produkt den Kampagnennamen ein.`);
+  return parts.join(" ");
+}
+
+export const syncShopifyAction = safe(async () => {
   const { ctx } = await requireCtx();
-  const r = await shopifyApi.syncShopifyOrders(ctx, { days: Number(str(fd, "days")) || 30 });
+  const r = await shopifyApi.syncShopifyOrders(ctx, { days: 60 });
   revalidatePath("/shop", "layout");
-  const extra = r.unmatched > 0 ? ` ${r.unmatched} Positionen passen zu keinem Produkt (${r.unmatchedTitles.join(", ")}). Trage im Produkt die Shopify-Kennung ein.` : "";
-  return { ok: `${r.imported} neue Bestellungen, ${r.updated} aktualisiert, ${r.skippedCancelled} stornierte übersprungen.${extra}` };
+  return { ok: shopifyText(r) };
 });
 
 export const disconnectShopifyAction = safe(async () => {
   const { ctx } = await requireCtx();
   await shopifyApi.disconnectShopify(ctx);
+  await shop.pauseSyncAutomation(ctx, "shopify_sync");
   revalidatePath("/shop", "layout");
   return { ok: "Shopify ist getrennt." };
+});
+
+export const connectMetaAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  await metaAds.connectMeta(ctx, str(fd, "account"), str(fd, "token"));
+  const r = await metaAds.syncMetaSpend(ctx, { days: 30 });
+  await shop.enableShopAutomations(ctx);
+  revalidatePath("/shop", "layout");
+  return { ok: `Meta ist verbunden. ${metaText(r)} Ab jetzt läuft das jeden Morgen automatisch.` };
+});
+
+export const syncMetaAction = safe(async () => {
+  const { ctx } = await requireCtx();
+  const r = await metaAds.syncMetaSpend(ctx, { days: 30 });
+  revalidatePath("/shop", "layout");
+  return { ok: metaText(r) };
+});
+
+export const disconnectMetaAction = safe(async () => {
+  const { ctx } = await requireCtx();
+  await metaAds.disconnectMeta(ctx);
+  await shop.pauseSyncAutomation(ctx, "meta_sync");
+  revalidatePath("/shop", "layout");
+  return { ok: "Meta ist getrennt." };
+});
+
+export const markOrderedAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  const n = await ops.markOrdered(ctx, str(fd, "ids").split(",").filter((x) => /^[0-9a-f-]{36}$/.test(x)));
+  revalidatePath("/shop", "layout");
+  return { ok: `${n} ${n === 1 ? "Bestellung" : "Bestellungen"} als bestellt markiert.` };
+});
+
+export const importTrackingAction = safe(async (_p: ActionState, fd: FormData) => {
+  const { ctx } = await requireCtx();
+  const r = await ops.importTracking(ctx, str(fd, "lines"));
+  revalidatePath("/shop", "layout");
+  const text = `${r.updated} Sendungsnummern übernommen.${r.problems.length ? ` Nicht übernommen: ${r.problems.slice(0, 5).join(" ")}` : ""}`;
+  return r.updated === 0 ? { error: text } : { ok: text };
 });
 
 export const createApiTokenAction = safe(async (_p: ActionState, fd: FormData) => {

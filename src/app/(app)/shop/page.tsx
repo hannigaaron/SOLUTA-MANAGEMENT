@@ -10,14 +10,14 @@ import { Badge, Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { eur } from "@/lib/format";
 import { ProductForm } from "@/components/product-form";
 
-export const metadata = { title: "Produkt-Tests" };
+export const metadata = { title: "Diese Woche" };
 export const dynamic = "force-dynamic";
 
 const TONE = { not_started: "neutral", testing: "neutral", stop: "danger", no_margin: "danger", scale: "ok", borderline: "warn" } as const;
 
 export default async function ShopPage() {
   const { ctx } = await requireCtx();
-  const { reports, tasks, stepsDone } = await shopOverview(ctx);
+  const { reports, tasks, stepsDone, ops } = await shopOverview(ctx);
   const autoOn = await shopAutomationsOn(ctx);
   const simple = await isSimpleMode(ctx);
   const write = can(ctx.role, "shop:write");
@@ -25,7 +25,7 @@ export default async function ShopPage() {
   const sum = reports.reduce((a, r) => ({ spend: a.spend + r.totals.spendCents, gross: a.gross + r.totals.grossCents, profit: a.profit + r.totals.profitCents, orders: a.orders + r.totals.orders }), { spend: 0, gross: 0, profit: 0, orders: 0 });
   return (
     <div>
-      <PageHeader title="Dein Shop: Diese Woche" subtitle="Soluta zeigt dir, was du jetzt tun musst. Alles andere läuft von selbst." />
+      <PageHeader title="Dein Shop: Diese Woche" subtitle="Arbeite die Liste von oben nach unten ab. Mehr musst du nicht tun." />
       <Card title={tasks.length ? `Deine Aufgaben (ca. ${minutes} Minuten)` : "Alles erledigt"}>
         {tasks.length === 0 ? (
           <p className="text-sm text-muted">Für heute ist nichts offen. Schau morgen wieder rein oder leg ein neues Produkt an.</p>
@@ -41,8 +41,12 @@ export default async function ShopPage() {
       </Card>
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Card title="Automatisch im Hintergrund">
-          <p className="text-sm text-muted">Täglich um 9 Uhr bewertet Soluta jedes Produkt im Test und sagt dir, ob du stoppen oder skalieren sollst. Montags um 8 Uhr bekommst du den Wochenbericht. Die Meldungen erscheinen oben rechts unter der Glocke.</p>
-          {autoOn ? <p className="mt-3"><Badge tone="ok">Eingeschaltet</Badge></p> : write ? (
+          <ul className="space-y-1.5 text-sm">
+            {[["Bestellungen aus Shopify", ops.autoOrders, "/shop/verbinden"], ["Werbeausgaben aus Meta", ops.autoSpend, "/shop/verbinden"], ["Tägliche Bewertung und Wochenbericht", autoOn, null]].map(([l, on, href]) => (
+              <li key={String(l)} className="flex items-center justify-between gap-3"><span>{l}</span>{on ? <Badge tone="ok">Läuft</Badge> : href ? <Link href={String(href)} className="text-brand hover:underline">Verbinden</Link> : <Badge>Aus</Badge>}</li>))}
+          </ul>
+          <p className="mt-3 text-xs text-muted">Meldungen erscheinen oben rechts unter der Glocke.</p>
+          {autoOn ? null : write ? (
             <ActionForm action={shopAutomationsAction} className="mt-3"><SubmitButton>Automatik einschalten</SubmitButton></ActionForm>
           ) : <p className="mt-3 text-sm text-muted">Nur Verwalter können das einschalten.</p>}
         </Card>
@@ -63,26 +67,22 @@ export default async function ShopPage() {
         <EmptyState title="Noch kein Produkt" text="Lege unten dein erstes Testprodukt an. Mit Preis und Einkaufspreis siehst du sofort, wie viel du pro Bestellung für Werbung ausgeben darfst." />
       ) : (
         <Card className="overflow-x-auto p-0">
-          <table className="w-full min-w-[52rem] text-sm">
-            <thead><tr className="border-b border-line text-left text-xs uppercase text-muted">{["Produkt", "Status", "Gewinn pro Bestellung vor Werbung", "Break-even ROAS", "Ausgaben", "Bestellungen", "ROAS", "Gewinn", "Empfehlung"].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
+          <table className="w-full text-sm">
+            <thead><tr className="border-b border-line text-left text-xs uppercase text-muted">{["Produkt", "Status", "Bestellungen", "Gewinn", "Empfehlung"].map((h) => <th key={h} className={`px-2 py-2 font-medium sm:px-3 ${h === "Status" || h === "Bestellungen" ? "hidden sm:table-cell" : ""}`}>{h}</th>)}</tr></thead>
             <tbody>{reports.map((r) => (
               <tr key={r.product.id} className="border-b border-line last:border-0 hover:bg-stone-50">
-                <td className="px-3 py-2.5"><Link href={`/shop/${r.product.id}`} className="font-medium text-brand hover:underline">{r.product.name}</Link></td>
-                <td className="px-3"><Badge>{STATUS_LABEL[r.product.status]}</Badge></td>
-                <td className="px-3">{eur(r.unitContributionCents)}</td>
-                <td className="px-3">{r.breakEvenRoas ? r.breakEvenRoas.toFixed(2) : "–"}</td>
-                <td className="px-3">{eur(r.totals.spendCents)}</td>
-                <td className="px-3">{r.totals.orders}</td>
-                <td className="px-3">{r.totals.roas ? r.totals.roas.toFixed(2) : "–"}</td>
-                <td className={`px-3 ${r.totals.profitCents < 0 ? "text-danger" : ""}`}>{eur(r.totals.profitCents)}</td>
-                <td className="px-3"><Badge tone={TONE[r.verdict.key]}>{r.verdict.label}</Badge></td>
+                <td className="px-2 py-2.5 sm:px-3"><Link href={`/shop/${r.product.id}`} className="font-medium text-brand hover:underline">{r.product.name}</Link></td>
+                <td className="hidden whitespace-nowrap px-3 sm:table-cell"><Badge>{STATUS_LABEL[r.product.status]}</Badge></td>
+                <td className="hidden px-3 sm:table-cell">{r.totals.orders}</td>
+                <td className={`whitespace-nowrap px-2 sm:px-3 ${r.totals.profitCents < 0 ? "text-danger" : ""}`}>{eur(r.totals.profitCents)}</td>
+                <td className="whitespace-nowrap px-2 sm:px-3"><Badge tone={TONE[r.verdict.key]}>{r.verdict.label}</Badge></td>
               </tr>))}</tbody>
           </table>
         </Card>
       )}
-      <p className="mt-3 text-xs text-muted">Alle Zahlen kommen aus deinen Eingaben und Importen. Werbeausgaben und Bestellungen werden noch nicht automatisch aus Meta oder Shopify geholt, du importierst sie als Tabelle. Die Empfehlungen sind Faustregeln für Tests, keine Garantie.</p>
+      <p className="mt-3 text-xs text-muted">Klicke auf ein Produkt für alle Zahlen. Die Empfehlungen sind Faustregeln für Tests, keine Garantie.</p>
       {write ? (
-        <Card title="Neues Testprodukt" className="mt-8"><span id="neu" /><ProductForm /></Card>
+        <details id="neu" open={reports.length === 0} className="mt-8 rounded-2xl border border-line bg-surface p-5"><summary className="cursor-pointer font-medium text-brand">Neues Produkt anlegen</summary><div className="mt-4"><ProductForm /></div></details>
       ) : <div className="mt-6"><Notice tone="neutral">Du hast nur Leserechte.</Notice></div>}
     </div>
   );

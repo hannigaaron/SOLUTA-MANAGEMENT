@@ -26,7 +26,7 @@ docker run -d --name soluta-db -e POSTGRES_USER=soluta -e POSTGRES_PASSWORD=solu
 npm run db:migrate
 npx tsx scripts/seed-demo.ts        # Demo-Konto: demo@soluta.example / demo-passwort-2026
 npm run dev                         # http://localhost:3000
-npx tsc --noEmit && npm test        # Typen und 100 Tests (brauchen Postgres, Datenbank soluta_test)
+npx tsc --noEmit && npm test        # Typen und 111 Tests (brauchen Postgres, Datenbank soluta_test)
 npm run build && npm run start      # dann: npm run test:e2e (Browser-E2E)
 ```
 
@@ -44,17 +44,25 @@ Details in ARCHITECTURE.md. Wichtigste Regeln:
 
 ## Stand
 
-Shop-Edition: `SOLUTA_EDITION=shop` zeigt nur Dropshipping-Bereiche (Marke "Soluta Shop"), siehe docs/SHOP-EDITION.md. Dazu: Lieferanten, Bestellabwicklung, Kundenservice, Finanzen, Creatives, Shopify-Abgleich (read_orders, nur Nachbau getestet), MCP-Server unter /api/mcp mit Schlüsseln (Tabelle api_tokens). Amboras hat laut Doku keine Bestell-Webhooks, daher keine Anbindung.
+Shop-Edition: `SOLUTA_EDITION=shop` zeigt nur Dropshipping-Bereiche (Marke "Soluta Shop"), siehe docs/SHOP-EDITION.md. Dazu: Lieferanten, Bestellabwicklung, Kundenservice, Finanzen, Creatives, Shopify-Abgleich (Client-ID und Secret aus dem Dev Dashboard, read_orders, nur Nachbau getestet), Meta-Werbeausgaben (ads_read, nur Nachbau getestet), Sammelbestellung je Lieferant, Sendungsnummern als Liste, regelbasierte Kundenantworten (src/lib/shop-reply.ts). Registrierung nur fürs erste Konto, danach Einladung, MCP-Server unter /api/mcp mit Schlüsseln (Tabelle api_tokens). Amboras hat laut Doku keine Bestell-Webhooks, daher keine Anbindung.
 
-Gebaut und getestet (100 Tests, 16-Schritt-Browser-E2E): Auth, Mandanten, Rollen, Onboarding, CRM, Funnels und Formulare, Automationen inklusive Zeitplan, KI-Assistent mit Freigaben, Agentur-Dashboard, Passwort-Reset, Einladungen, Stripe-Webhook, Checkout und Portal, eigene Domains, Demo-Modus, Produkt-Tests für Dropshipping (/shop: Wochenaufgaben, Gewinn, Break-even, Kill/Scale-Regeln, Produkt-Check, KI-Textentwürfe, Start-Anleitung, Kundenvorlagen, einfacher Menümodus, CSV-Import, tägliche und wöchentliche Automation).
+Gebaut und getestet (111 Tests, 16-Schritt-Browser-E2E, 15-Schritt-Browser-E2E der Shop-Edition: npm run test:e2e:shop, braucht leere Datenbank): Auth, Mandanten, Rollen, Onboarding, CRM, Funnels und Formulare, Automationen inklusive Zeitplan, KI-Assistent mit Freigaben, Agentur-Dashboard, Passwort-Reset, Einladungen, Stripe-Webhook, Checkout und Portal, eigene Domains, Demo-Modus, Produkt-Tests für Dropshipping (/shop: Wochenaufgaben, Gewinn, Break-even, Kill/Scale-Regeln, Produkt-Check, KI-Textentwürfe, Start-Anleitung, Kundenvorlagen, einfacher Menümodus, CSV-Import, tägliche und wöchentliche Automation).
 
-NICHT mit echten Konten getestet: Anthropic API (nur Testmodell), SMTP-Versand, Stripe Checkout, echtes DNS und Zertifikate.
-NICHT gebaut: Automatischer Abruf von Werbeausgaben (Meta) und Bestellungen (Shopify) per API, Lieferanten-Bestellung, Meta und Google Ads, Social-Veröffentlichung, OAuth-Integrationen, Kalender, eingehende Webhooks, PDF-Export, White-Label.
+NICHT mit echten Konten getestet: Anthropic API (nur Testmodell), SMTP-Versand, Stripe Checkout, echtes DNS und Zertifikate, Shopify, Meta, Docker-Stack.
+NICHT gebaut: automatische Bestellung beim Lieferanten, Versand von Kundenantworten, Anzeigen schalten oder pausieren, Google Ads, Social-Veröffentlichung, OAuth-Integrationen, Kalender, eingehende Webhooks, PDF-Export, White-Label.
 Reihenfolge der nächsten Schritte steht in ROADMAP.md. Was der Auftraggeber liefern muss, steht dort ebenfalls.
 
 ## Offenes Problem
 
 Beim Auftraggeber zeigt die Anmeldung lokal "Das hat nicht geklappt. Bitte versuche es noch einmal." (allgemeiner Serverfehler, nicht falsche Zugangsdaten). In der Cloud-Umgebung ließ sich das nicht nachstellen: frische Datenbank, Migration, Seed, `npm run dev`, Login funktionierte. Erste Aufgabe lokal: `npm run dev` starten, anmelden, die mit [action] markierte Fehlerzeile im Terminal lesen und die Ursache beheben. Verdacht: Datenbank nicht erreichbar, zweites Postgres auf Port 5432 oder falsche DATABASE_URL in .env.local.
+
+## Teamarbeit (zwei Personen, je eigenes Claude)
+
+- Jede Person arbeitet auf eigenem Branch (zum Beispiel aaron/thema, kumpel/thema) und öffnet einen Pull Request als Entwurf. Kein direktes Pushen auf main.
+- Vor jeder Aufgabe: `git fetch origin && git merge origin/main`. Vor jeder neuen Migration zuerst main holen, die Nummern kollidieren sonst. Schemaänderungen nie gleichzeitig.
+- Was beide wissen müssen, steht in dieser Datei oder in docs/, nie nur im Chat. Am Ende jeder Sitzung den Abschnitt "Stand" aktualisieren.
+- Zugangsdaten nie ins Repository. Echte Daten liegen in der Datenbank auf dem Server, nicht im Code.
+- Steuer und Recht sind Hilfen, keine Beratung. Gewinnaufteilung und Rechtsform klären die Gründer mit einem Steuerberater.
 
 ## Arbeitsweise
 

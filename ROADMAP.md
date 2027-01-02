@@ -2,7 +2,7 @@
 
 ## Gebaut
 
-Shop-Edition (docs/SHOP-EDITION.md): Lieferanten, Bestellabwicklung, Kundenservice, Finanzen mit Gründer-Aufteilung, Creatives, Shopify-Bestellabgleich (nur gegen Nachbau getestet), MCP-Zugang für Claude mit Schlüsseln, Schalter SOLUTA_EDITION=shop.
+Shop-Edition (docs/SHOP-EDITION.md): Lieferanten, Bestellabwicklung, Kundenservice, Finanzen mit Gründer-Aufteilung, Creatives, Shopify-Bestellabgleich und Meta-Werbeausgaben (beide nur gegen Nachbau getestet), Sammelbestellung je Lieferant, vorbereitete Kundenantworten, MCP-Zugang für Claude mit Schlüsseln, Schalter SOLUTA_EDITION=shop.
 
 Agentur-Dashboard, Zeitplan-Trigger, Passwort-Reset, Einladungs-Mails, Stripe Checkout (ungetestet gegen Stripe), Fundament, erster Geschäftsprozess, CRM, Funnels, Automationen, KI-Assistent mit Freigaben, Produkte und Agenten als Entwürfe, Dashboard, Teams und Rollen, Planlimits, Stripe-Webhook.
 
@@ -33,6 +33,6 @@ Zusätzlich gebaut: KI gegen die echte API geprüft (Contentplan, Assistent), Fa
 
 Gebaut: Produkt-Rechner, Test-Regeln, manuelle Eingabe und CSV-Import, tägliche Bewertung per Automation.
 
-Als Nächstes: Shopify-Anbindung (Bestellungen per Admin API), Meta Marketing API (Ausgaben lesen, Anzeigen nur nach Freigabe pausieren), Rechtstexte für den Shop (Impressum, Widerruf, Datenschutz), Bestellstatus-Mails an Kunden.
+Als Nächstes: Shopify und Meta mit echten Konten prüfen, Anzeigen nach Freigabe pausieren, Rechtstexte für den Shop (Impressum, Widerruf, Datenschutz), Bestellstatus-Mails an Kunden.
 
 Gebaut für Anfänger: Seite Diese Woche mit Aufgaben und Zeitschätzung, Produkt-Check, Start-Anleitung, Kundenvorlagen, Wochenbericht, einfacher Menümodus. Die KI-Texte sind nur mit einem Testmodell geprüft, nicht mit echtem API-Schlüssel.

@@ -40,3 +40,9 @@ export async function disconnect(ctx: Ctx, provider: string) {
 export async function markStatus(workspaceId: string, provider: string, status: "connected" | "error", error?: string) {
   await db.update(schema.integrations).set({ status, lastError: error ?? null, lastCheckedAt: new Date() }).where(and(eq(schema.integrations.workspaceId, workspaceId), eq(schema.integrations.provider, provider)));
 }
+
+/** Stand einer Verbindung für die Oberfläche. Enthält nie Geheimnisse. */
+export async function connectionStatus(ctx: Ctx, provider: string) {
+  const row = (await listIntegrations(ctx)).find((r) => r.provider === provider);
+  return row ? { connected: true as const, meta: row.meta as Record<string, unknown>, status: row.status, lastCheckedAt: row.lastCheckedAt, lastError: row.lastError } : { connected: false as const };
+}

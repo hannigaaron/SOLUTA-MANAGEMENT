@@ -1,10 +1,7 @@
 node_modules
 .next
 .git
-.env
-.env.local
-.env.*.local
-.env.production
+.env*
 demo-screens
 tests
 *.md

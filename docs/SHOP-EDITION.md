@@ -12,16 +12,37 @@ Soluta Shop ist dieselbe Software mit einem Schalter. Mit `SOLUTA_EDITION=shop` 
 - Finanzen: Monatsrechnung mit Umsatzsteuer-Anteil, laufenden Kosten und Aufteilung zwischen den Gründern.
 - Creatives: Videos, Bilder und Texte je Produkt mit Status.
 - Start-Anleitung: Gewerbe, Shop, Recht, Lieferant, Werbung, Start.
-- Verbinden: Shopify (Bestellungen lesen) und Claude (MCP-Zugang).
+- Verbinden: Shopify (Bestellungen lesen), Meta (Werbeausgaben lesen) und Claude (MCP-Zugang).
 - Automatik und KI-Assistent.
 
-## Starten (zweiter Stack neben dem normalen Soluta)
+## Was Soluta euch abnimmt
+
+- Bestellungen, Erstattungen, Stornos und Sendungsnummern aus Shopify, jeden Morgen.
+- Werbeausgaben aus Meta, jeden Morgen.
+- Fertiger Bestelltext je Lieferant. Ein Klick markiert alle als bestellt.
+- Sendungsnummern als Liste statt einzeln.
+- Vorbereitete Kundenantwort mit echtem Status und Sendungsnummer, ohne KI.
+- Tägliche Bewertung der Produkte, Wochenbericht, Monatsrechnung mit Aufteilung.
+
+Von Hand bleibt: beim Lieferanten bestellen, Kundenantwort prüfen und senden, Anzeigen schalten und stoppen.
+
+## Auf einem Server starten
+
+Ein Server pro Soluta. Zwei Stacks auf demselben Server gehen so nicht, weil beide die Ports 80 und 443 brauchen.
 
 ```bash
-cp .env.production.example .env.shop
-# In .env.shop: eigene Geheimnisse, DOMAIN=shop.deine-domain.de, SOLUTA_EDITION=shop
-docker compose -p soluta-shop --env-file .env.shop up -d --build
+cp .env.production.example .env.production
 ```
+
+Trage in `.env.production` ein: `SOLUTA_EDITION=shop`, `DOMAIN`, `APP_URL`, `POSTGRES_PASSWORD`, `ENCRYPTION_KEY`, `SESSION_SECRET`, `CRON_SECRET`, `WORKER_IN_PROCESS=true`. Die Befehle für die Geheimnisse stehen oben in der Datei. Sichere `ENCRYPTION_KEY` getrennt. Ohne ihn sind die gespeicherten Zugänge verloren.
+
+```bash
+docker compose --env-file .env.production up -d --build
+```
+
+Öffne danach sofort die Adresse und lege das erste Konto an. Ab dann ist die Registrierung geschlossen. Deinen Partner lädst du unter Team ein.
+
+Nicht getestet: der Docker-Stack auf einem echten Server.
 
 Lokal zum Ausprobieren:
 
@@ -29,17 +50,26 @@ Lokal zum Ausprobieren:
 SOLUTA_EDITION=shop npm run dev
 ```
 
-Beim ersten Start legst du unter Registrieren das Konto an. Die Bereiche Leads, CRM und Funnels sind in dieser Edition nicht in der Navigation.
-
 ## Shopify verbinden
 
-1. Shopify: Einstellungen, Apps und Vertriebskanäle, App-Entwicklung, App erstellen.
-2. Admin-API-Zugriffsbereich `read_orders` wählen. Für Bestellungen älter als 60 Tage zusätzlich `read_all_orders`.
-3. App installieren, Admin-API-Zugriffstoken kopieren.
-4. In Soluta unter Verbinden Shop-Adresse (`name.myshopify.com`) und Token eintragen.
-5. Im Produkt die Shopify-Kennung (SKU oder genauer Titel) eintragen.
+Seit dem 01.01.2026 lassen sich im Shopify-Admin keine neuen Apps mit dauerhaftem Token (`shpat_`) mehr anlegen. Der Weg führt über das Dev Dashboard.
 
-Status: gebaut nach der Shopify-Dokumentation, getestet nur gegen eine nachgebaute Antwort. Vergleiche die ersten Bestellungen mit Shopify.
+1. Dev Dashboard mit dem Konto öffnen, dem der Shop gehört. App anlegen. App und Shop müssen zur selben Organisation gehören.
+2. Recht `read_orders` geben, dazu Zugriff auf geschützte Kundendaten (Protected customer data).
+3. App im Shop installieren.
+4. Client-ID und Client-Secret in Soluta unter Verbinden eintragen. Soluta holt sich damit jeweils ein Token für 24 Stunden.
+
+Zuordnung: Der Produktname in Soluta muss dem Titel im Shop entsprechen. Sonst trägst du SKU oder Titel als Shopify-Kennung ein. Der Shop muss in Euro rechnen. Shopify gibt ohne Sonderrecht nur die letzten 60 Tage heraus. Ältere Bestellungen importierst du als CSV.
+
+## Meta verbinden
+
+1. Eigene Meta-App und Token mit dem Recht `ads_read` für das Werbekonto, am besten von einem Systemnutzer.
+2. Nummer des Werbekontos und Token unter Verbinden eintragen.
+3. Der Kampagnenname muss den Produktnamen enthalten, sonst Kampagnennamen im Produkt eintragen.
+
+Von Hand eingetragene Tage überschreibt der Abgleich nicht. Das Werbekonto muss in Euro rechnen.
+
+Status für beide: gebaut nach der Dokumentation, getestet nur gegen nachgebaute Antworten. Vergleiche die ersten Zahlen mit dem Original.
 
 ## Claude verbinden (MCP)
 
@@ -59,4 +89,4 @@ Amboras dokumentiert eine API (`core.amboras.com` und `api.amboras.com`, Bestell
 
 ## Was fehlt
 
-Werbeausgaben aus Meta oder Google per API, Bestellung beim Lieferanten auslösen, automatische Kundenmails, Versandtracking per API, Buchhaltungs-Export. Steuer und Recht sind Hilfen, keine Beratung.
+Werbeausgaben aus Google und TikTok per API, Bestellung beim Lieferanten auslösen, automatische Kundenmails, Versandtracking direkt beim Paketdienst, Buchhaltungs-Export. Steuer und Recht sind Hilfen, keine Beratung.

@@ -609,6 +609,8 @@ export const shopProducts = pgTable(
     startedAt: timestamp("started_at", { withTimezone: true }),
     /** Shopify: SKU, Produkt-ID oder exakter Produkttitel. Damit ordnet der Abgleich Bestellpositionen zu. */
     shopifyRef: text("shopify_ref"),
+    /** Meta: Textteil, der im Kampagnennamen vorkommt. Leer heißt: Produktname. */
+    metaRef: text("meta_ref"),
     supplierId: uuid("supplier_id").references(() => shopSuppliers.id, { onDelete: "set null" }),
     /** Antworten des Produkt-Checks: Frage-Schlüssel zu ja oder nein. */
     checks: jsonb("checks").$type<Record<string, string>>().notNull().default({}),

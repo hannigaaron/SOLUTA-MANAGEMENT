@@ -8,7 +8,7 @@ import { getPlan } from "@/lib/plans";
 import type { ContentBlock, LlmMessage, LlmTool } from "./client";
 import { callModel } from "./usage";
 import { executeTool, toolsFor } from "./tools";
-import { HELP_TEXT } from "./help";
+import { helpText } from "./help";
 
 const MAX_ROUNDS = 6;
 const HISTORY_LIMIT = 24;
@@ -169,7 +169,7 @@ export async function askHelp(ctx: Ctx, question: string): Promise<string> {
   assertCan(ctx.role, "ai:use");
   const [ws] = await db.select().from(schema.workspaces).where(eq(schema.workspaces.id, ctx.workspaceId)).limit(1);
   const res = await callModel(ctx, "help", {
-    system: `Du bist der Hilfe-Assistent von Soluta. Beantworte Fragen zur Bedienung NUR anhand der folgenden Dokumentation. Steht die Antwort dort nicht, sage ehrlich, dass du es nicht weißt, und verweise auf den Support. Erfinde keine Funktionen. Antworte kurz, in Schritten, auf Deutsch.\n\nDOKUMENTATION:\n${HELP_TEXT}\n\nUnternehmen des Nutzers: ${ws.name}`,
+    system: `Du bist der Hilfe-Assistent von Soluta. Beantworte Fragen zur Bedienung NUR anhand der folgenden Dokumentation. Steht die Antwort dort nicht, sage ehrlich, dass du es nicht weißt, und verweise auf den Support. Erfinde keine Funktionen. Antworte kurz, in Schritten, auf Deutsch.\n\nDOKUMENTATION:\n${helpText()}\n\nUnternehmen des Nutzers: ${ws.name}`,
     messages: [{ role: "user", content: question.slice(0, 1000) }],
     maxTokens: 700,
     fast: true,

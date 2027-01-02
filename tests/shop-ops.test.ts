@@ -4,6 +4,7 @@ import { monthlyPnl, monthStart, nextMonth, prevMonth, costActiveIn, type FixedC
 import { weeklyTasks } from "@/lib/shop-plan";
 import { totalsFor, type ProductEconomics } from "@/lib/shop-math";
 import { saveProduct, addOrder, addSpend, shopOverview, type ProductInput } from "@/server/shop";
+import { suggestReply, type ReplyOrder } from "@/lib/shop-reply";
 import * as ops from "@/server/shop-ops";
 
 const eco: ProductEconomics = { sellPriceCents: 2990, vatPct: 19, cogsCents: 800, shippingCostCents: 350, feePct: 2.9, feeFixedCents: 30, returnRatePct: 10 };
@@ -54,7 +55,7 @@ describe("Aufgaben aus dem Betrieb", () => {
     const t = weeklyTasks([], 0, "2026-12-10", { ...base, toOrder: 4, overdueShipments: 1, problems: 1, openTickets: 2, overdueTickets: 1, monthlyReviewDue: true });
     const keys = t.map((x) => x.key);
     expect(keys).toEqual(expect.arrayContaining(["ops:order", "ops:overdue", "ops:problems", "ops:tickets", "ops:month"]));
-    expect(t.find((x) => x.key === "ops:order")!.minutes).toBe(17);
+    expect(t.find((x) => x.key === "ops:order")!.minutes).toBe(9);
     expect(keys[keys.length - 1]).toBe("ops:month");
   });
   it("ohne Betrieb bleibt es still", () => { expect(weeklyTasks([], 0, "2026-12-10", base).map((x) => x.key)).toEqual(["first"]); });
@@ -123,5 +124,71 @@ describe("Betrieb mit Datenbank", () => {
     await expect(ops.setProductSupplier(b.ctx, pid, sup)).rejects.toThrow();
     const [o] = await ops.listFulfillment(a.ctx);
     await expect(ops.updateFulfillment(b.ctx, o.id, { status: "shipped" })).rejects.toThrow();
+  });
+});
+
+describe("Weniger Handarbeit", () => {
+  it("Sammelbestellung, als bestellt markieren und Sendungsnummern im Block", async () => {
+    const t = await makeTenant();
+    const other = await makeTenant();
+    const sup = await ops.saveSupplier(t.ctx, { name: "Lieferant A" });
+    const pid = await saveProduct(t.ctx, input());
+    await ops.setProductSupplier(t.ctx, pid, sup);
+    for (const [n, q] of [["#1", "1"], ["#2", "2"], ["#3/ab12", "1"]]) await addOrder(t.ctx, pid, { externalId: n, day: "2026-12-01", quantity: q, gross: "59,80" });
+    await addOrder(t.ctx, pid, { externalId: "#4", day: "2026-12-01", quantity: "1", gross: "29,90", refund: "29,90" });
+    const [b] = await ops.supplierBatches(t.ctx);
+    expect(b).toMatchObject({ supplier: "Lieferant A", count: 3 });
+    expect(b.text).toContain("4 x Gerät");
+    expect(await ops.markOrdered(other.ctx, b.ids)).toBe(0);
+    expect(await ops.markOrdered(t.ctx, b.ids)).toBe(3);
+    expect(await ops.supplierBatches(t.ctx)).toEqual([]);
+    const r = await ops.importTracking(t.ctx, "#1 LP111\n2;LP 222\n#3\tLP333\n#99 LP9\nkaputt", "2026-12-05");
+    expect(r.updated).toBe(3);
+    expect(r.problems).toHaveLength(2);
+    const by = new Map((await ops.listFulfillment(t.ctx)).map((o) => [o.externalId, o]));
+    expect(by.get("#2")).toMatchObject({ fulfillment: "shipped", trackingNo: "LP222", shippedOn: "2026-12-05" });
+    expect(by.get("#3/ab12")!.trackingNo).toBe("LP333");
+    await ops.addTicket(t.ctx, { subject: "Wo ist mein Paket?", orderNo: "3" }, "2026-12-06");
+    const [tk] = await ops.listTickets(t.ctx, "2026-12-06");
+    expect(tk.reply.text).toContain("LP333");
+    expect(tk.reply.text).toContain("05.12.2026");
+  });
+  it("Antworten behaupten nur, was die Bestelldaten hergeben", () => {
+    const o = (x: Partial<ReplyOrder> = {}): ReplyOrder => ({ externalId: "#7", fulfillment: "new", trackingNo: null, shippedOn: null, refundCents: 0, grossCents: 2990, leadTimeDays: 10, ...x });
+    const say = (q: string, x: ReplyOrder | null) => suggestReply(q, x, "Shop", "2026-12-20").text;
+    expect(say("Wo bleibt mein Paket?", o())).toMatch(/vorbereitet/);
+    expect(say("Wo bleibt mein Paket?", o({ fulfillment: "shipped", shippedOn: "2026-12-15" }))).toMatch(/bis zu 10 Tage/);
+    expect(say("Wo bleibt mein Paket?", o({ fulfillment: "shipped", shippedOn: "2026-12-01" }))).toMatch(/später dran/);
+    expect(say("Wo bleibt mein Paket?", null)).toMatch(/Bestellnummer/);
+    expect(say("Wann kommt meine Erstattung?", o())).not.toMatch(/haben dir/);
+    expect(say("Wann kommt meine Erstattung?", o({ refundCents: 2990 }))).toMatch(/29,90 €/);
+    expect(say("Das Gerät ist defekt angekommen", o())).toMatch(/Fotos/);
+    expect(say("Ich möchte es zurückschicken", o())).toMatch(/14 Tagen/);
+  });
+});
+
+describe("Shop-Edition", () => {
+  it("erlaubt Partner im Team und schließt die offene Registrierung nach dem ersten Konto", async () => {
+    await makeTenant();
+    const { getPlan } = await import("@/lib/plans");
+    const { registrationOpen } = await import("@/server/accounts");
+    expect(getPlan("starter").maxSeats).toBe(1);
+    expect(await registrationOpen()).toBe(true);
+    process.env.SOLUTA_EDITION = "shop";
+    try {
+      expect(getPlan("starter").maxSeats).toBe(5);
+      expect(await registrationOpen()).toBe(false);
+    } finally { delete process.env.SOLUTA_EDITION; }
+  });
+});
+
+describe("Monatsabschluss", () => {
+  it("erscheint nur am Monatsanfang und nur mit Zahlen im Vormonat", async () => {
+    const t = await makeTenant();
+    expect((await ops.opsState(t.ctx, "2027-01-02")).monthlyReviewDue).toBe(false);
+    const pid = await saveProduct(t.ctx, input());
+    await addOrder(t.ctx, pid, { externalId: "#1", day: "2026-12-31", quantity: "1", gross: "29,90" });
+    expect((await ops.opsState(t.ctx, "2027-01-02")).monthlyReviewDue).toBe(true);
+    expect((await ops.opsState(t.ctx, "2027-01-10")).monthlyReviewDue).toBe(false);
   });
 });

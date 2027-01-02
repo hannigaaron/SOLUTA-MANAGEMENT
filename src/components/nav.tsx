@@ -6,10 +6,12 @@ import { cx } from "./ui";
 
 export type NavItem = { href: string; label: string; icon: string; badge?: number };
 
-export function Nav({ items, bottom, variant }: { items: NavItem[]; bottom: NavItem[]; variant: "desktop" | "mobile" }) {
+export function Nav({ items, bottom, variant, brand = "Soluta" }: { items: NavItem[]; bottom: NavItem[]; variant: "desktop" | "mobile"; brand?: string }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  const isActive = (h: string) => path === h || path.startsWith(h + "/");
+  // Nur der genaueste Menüpunkt ist aktiv, sonst leuchten "/shop" und "/shop/finanzen" zugleich
+  const active = [...items, ...bottom].map((i) => i.href).filter((h) => path === h || path.startsWith(h + "/")).sort((a, b) => b.length - a.length)[0];
+  const isActive = (h: string) => h === active;
   const link = (i: NavItem) => (
     <Link key={i.href} href={i.href} onClick={() => setOpen(false)} aria-current={isActive(i.href) ? "page" : undefined}
       className={cx("flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors", isActive(i.href) ? "bg-brand-soft font-medium text-brand" : "text-stone-600 hover:bg-stone-100 hover:text-ink")}>
@@ -33,7 +35,7 @@ export function Nav({ items, bottom, variant }: { items: NavItem[]; bottom: NavI
         {open && (
           <div className="fixed inset-0 z-40 flex" role="dialog" aria-modal="true" aria-label="Menü">
             <div className="w-72 max-w-[85%] overflow-y-auto bg-surface p-4 shadow-xl">
-              <div className="mb-3 flex items-center justify-between"><span className="font-semibold">Soluta</span><button onClick={() => setOpen(false)} aria-label="Menü schließen" className="rounded-lg px-2 py-1 text-muted hover:bg-stone-100">✕</button></div>
+              <div className="mb-3 flex items-center justify-between"><span className="font-semibold">{brand}</span><button onClick={() => setOpen(false)} aria-label="Menü schließen" className="rounded-lg px-2 py-1 text-muted hover:bg-stone-100">✕</button></div>
               {list}
             </div>
             <button className="flex-1 bg-black/30" aria-label="Menü schließen" onClick={() => setOpen(false)} />

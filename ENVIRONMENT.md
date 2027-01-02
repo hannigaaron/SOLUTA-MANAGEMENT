@@ -21,6 +21,16 @@ Geheimnisse gehören nur in Umgebungsvariablen. Nie ins Frontend, nie ins Reposi
 | STRIPE_SECRET_KEY | nein | schaltet Checkout und Kundenportal frei |
 | STRIPE_PRICE_STARTER, STRIPE_PRICE_PRO, STRIPE_PRICE_AGENCY | nein | Preis-IDs der Stripe-Produkte |
 
+Shop-Edition und Anbindungen:
+
+| Variable | Pflicht | Zweck |
+|---|---|---|
+| SOLUTA_EDITION | nein | shop startet die Dropshipping-Edition |
+| REGISTRATION_OPEN | nein | true öffnet in der Shop-Edition die Registrierung für alle, sonst nur das erste Konto |
+| SHOPIFY_API_VERSION | nein | Standard 2026-10 |
+| META_API_VERSION | nein | Standard v25.0 |
+| ENV_FILE | nein | nur Docker Compose: anderer Dateiname statt .env.production |
+
 Impressum und Rechtstexte (siehe /legal/impressum, /legal/datenschutz, /legal/nutzungsbedingungen):
 
 | Variable | Pflicht | Zweck |

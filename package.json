@@ -13,7 +13,8 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "worker": "tsx scripts/worker.ts",
     "test": "vitest run",
-    "test:e2e": "node scripts/e2e.mjs"
+    "test:e2e": "node scripts/e2e.mjs",
+    "test:e2e:shop": "node scripts/e2e-shop.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

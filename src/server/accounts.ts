@@ -1,3 +1,4 @@
+import { registrationAlwaysOpen } from "@/lib/edition";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
@@ -66,6 +67,13 @@ export async function userFromSession(token: string | undefined | null) {
     .where(and(eq(schema.sessions.tokenHash, sha256(token)), gt(schema.sessions.expiresAt, new Date())))
     .limit(1);
   return row ?? null;
+}
+
+/** Darf sich jemand ohne Einladung registrieren? In der Shop-Edition nur, solange es noch kein Konto gibt. */
+export async function registrationOpen(): Promise<boolean> {
+  if (registrationAlwaysOpen()) return true;
+  const [u] = await db.select({ id: schema.users.id }).from(schema.users).limit(1);
+  return !u;
 }
 
 /** Legt Nutzer, Organisation, Workspace, Inhaber-Mitgliedschaft und Standard-Pipeline in einer Transaktion an. */

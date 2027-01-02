@@ -1,3 +1,5 @@
+import { isShopEdition } from "./edition";
+
 export type PlanKey = "starter" | "pro" | "agency";
 
 export type Plan = {
@@ -30,7 +32,11 @@ export const PLANS: Record<PlanKey, Plan> = {
   },
 };
 
+/** Eigene Instanz für euer Shop-Unternehmen: kein Tarif, kein Preis. Die KI-Grenze bleibt als Kostenschutz. */
+const SHOP_PLAN: Plan = { ...PLANS.agency, name: "Soluta Shop", priceEur: 0, maxWorkspaces: 1, maxSeats: 5, features: { agents: false, ads: false, team: true, agency: false } };
+
 export function getPlan(key: string): Plan {
+  if (isShopEdition()) return SHOP_PLAN;
   return PLANS[key as PlanKey] ?? PLANS.starter;
 }
 

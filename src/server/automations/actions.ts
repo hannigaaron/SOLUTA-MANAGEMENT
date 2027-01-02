@@ -26,6 +26,11 @@ export type StepResult = {
   stop?: boolean;
 };
 
+async function notifyShop(ctx: Ctx, title: string, body: string, href: string) {
+  const members = await db.select({ userId: schema.memberships.userId }).from(schema.memberships).where(and(eq(schema.memberships.workspaceId, ctx.workspaceId), inArray(schema.memberships.role, ["owner", "admin", "manager"])));
+  for (const m of members) await db.insert(schema.notifications).values({ workspaceId: ctx.workspaceId, userId: m.userId, title, body, href });
+}
+
 export type ActionDef = {
   type: string;
   label: string;
@@ -150,15 +155,30 @@ export const ACTIONS: Record<string, ActionDef> = {
   },
   shopify_sync: {
     type: "shopify_sync",
-    label: "Shopify-Bestellungen abgleichen",
-    description: "Holt neue Bestellungen der letzten 7 Tage aus deinem verbundenen Shopify-Shop (nur lesen).",
+    label: "Shopify abgleichen",
+    description: "Holt neue Bestellungen, Erstattungen, Stornos und Sendungsnummern aus deinem Shopify-Shop (nur lesen).",
     needsLead: false,
     fields: [],
     async run(env) {
-      if (env.dry) return { output: { preview: "Würde Bestellungen der letzten 7 Tage aus Shopify abgleichen." } };
+      if (env.dry) return { output: { preview: "Würde die Bestellungen der letzten 60 Tage aus Shopify abgleichen." } };
       const { syncShopifyOrders } = await import("@/server/shopify");
-      const r = await syncShopifyOrders(env.ctx, { days: 7 });
+      const r = await syncShopifyOrders(env.ctx, { days: 60 });
+      if (r.imported > 0 || r.unmatched > 0) await notifyShop(env.ctx, `${r.imported} neue ${r.imported === 1 ? "Bestellung" : "Bestellungen"} aus Shopify`, r.unmatched > 0 ? `${r.unmatched} Positionen passen zu keinem Produkt: ${r.unmatchedTitles.join(", ")}. Trage im Produkt die Shopify-Kennung ein.` : "Die Sammelbestellung für deinen Lieferanten ist vorbereitet.", "/shop/bestellungen?status=new");
       return { output: { preview: `${r.imported} neu, ${r.updated} aktualisiert, ${r.unmatched} ohne Produkt.`, ...r } };
+    },
+  },
+  meta_sync: {
+    type: "meta_sync",
+    label: "Meta-Werbeausgaben abgleichen",
+    description: "Holt die Werbeausgaben der letzten 7 Tage aus deinem Meta-Werbekonto (nur lesen).",
+    needsLead: false,
+    fields: [],
+    async run(env) {
+      if (env.dry) return { output: { preview: "Würde die Werbeausgaben der letzten 7 Tage aus Meta abgleichen." } };
+      const { syncMetaSpend } = await import("@/server/meta-ads");
+      const r = await syncMetaSpend(env.ctx, { days: 7 });
+      if (r.unmatched.length > 0) await notifyShop(env.ctx, "Kampagnen ohne Produkt", `Diese Kampagnen passen zu keinem Produkt: ${r.unmatched.join(", ")}. Die Ausgaben fehlen in der Gewinnrechnung. Trage im Produkt den Kampagnennamen ein.`, "/shop");
+      return { output: { preview: `${r.days} Tageswerte übernommen.`, ...r } };
     },
   },
   shop_week_report: {

@@ -99,6 +99,22 @@ export const TEMPLATES: AutomationTemplate[] = [
     steps: [{ type: "product_check", config: {} }],
   },
   {
+    key: "shopify_sync",
+    name: "Shopify-Bestellungen täglich abgleichen",
+    description: "Jeden Tag um 7 Uhr (Berlin) holt Soluta neue Bestellungen, Erstattungen und Sendungsnummern aus deinem verbundenen Shopify-Shop. Nur lesen. Braucht die Verbindung unter Verbinden.",
+    trigger: "schedule",
+    triggerConfig: { frequency: "daily", hour: 7 },
+    steps: [{ type: "shopify_sync", config: {} }],
+  },
+  {
+    key: "meta_sync",
+    name: "Meta-Werbeausgaben täglich abgleichen",
+    description: "Jeden Tag um 7 Uhr (Berlin) holt Soluta die Werbeausgaben der letzten 7 Tage aus deinem Meta-Werbekonto. Nur lesen. Braucht die Verbindung unter Verbinden.",
+    trigger: "schedule",
+    triggerConfig: { frequency: "daily", hour: 7 },
+    steps: [{ type: "meta_sync", config: {} }],
+  },
+  {
     key: "shop_week_report",
     name: "Shop-Wochenbericht",
     description: "Jeden Montag um 8 Uhr (Berlin) bekommst du die Zahlen der letzten 7 Tage je Produkt: Umsatz, Werbekosten, Gewinn.",

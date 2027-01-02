@@ -124,6 +124,13 @@ export async function exportWorkspaceData(ctx: Ctx) {
     contentItems: await q(s.contentItems, s.contentItems),
     products: await q(s.products, s.products),
     aiAgents: await q(s.aiAgents, s.aiAgents),
+    shopProducts: await q(s.shopProducts, s.shopProducts),
+    shopOrders: await q(s.shopOrders, s.shopOrders),
+    shopAdSpend: await q(s.shopAdSpend, s.shopAdSpend),
+    shopSuppliers: await q(s.shopSuppliers, s.shopSuppliers),
+    shopTickets: await q(s.shopTickets, s.shopTickets),
+    shopCosts: await q(s.shopCosts, s.shopCosts),
+    shopCreatives: await q(s.shopCreatives, s.shopCreatives),
     auditLogs: await q(s.auditLogs, s.auditLogs),
     // Zugangsdaten sind bewusst nicht enthalten.
     integrations: (await q(s.integrations, s.integrations)).map((i) => ({ ...(i as object), credentialsEnc: undefined })),

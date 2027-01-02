@@ -36,7 +36,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/shop/service", label: "Kundenservice", icon: "✉" },
     { href: "/shop/finanzen", label: "Finanzen", icon: "€" },
     { href: "/shop/creatives", label: "Creatives", icon: "▶" },
-    { href: "/shop/start", label: "Start-Anleitung", icon: "①" },
+    { href: "/shop/start", label: "Start-Anleitung", icon: "✓" },
     { href: "/shop/verbinden", label: "Verbinden", icon: "⇄" },
     { href: "/automations", label: "Automatik", icon: "⚙" },
     { href: "/assistant", label: "KI-Assistent", icon: "✦" },
@@ -56,7 +56,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-surface/95 px-4 py-2.5 backdrop-blur">
-        <Nav items={items} bottom={bottom} variant="mobile" />
+        <Nav items={items} bottom={bottom} variant="mobile" brand={brandName()} />
         <Link href={simple ? "/shop" : "/dashboard"} className="hidden font-semibold tracking-tight text-brand lg:block">{brandName()}</Link>
         <div className="flex-1" />
         {workspaces.length > 1 && (

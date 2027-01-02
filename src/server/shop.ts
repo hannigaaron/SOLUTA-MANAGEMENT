@@ -38,7 +38,7 @@ const euroToCents = (raw: string, label: string, optional = false) => {
 };
 
 export type ProductInput = {
-  id?: string; name: string; supplierUrl?: string; notes?: string; shopifyRef?: string;
+  id?: string; name: string; supplierUrl?: string; notes?: string; shopifyRef?: string; metaRef?: string;
   sellPrice: string; vatPct: string; cogs: string; shippingCost: string; feePct: string; feeFixed: string; returnRatePct: string;
   assumedCpc?: string; assumedCvrPct?: string; testBudget: string; testDays: string;
 };
@@ -52,6 +52,7 @@ export async function saveProduct(ctx: Ctx, i: ProductInput) {
     supplierUrl: i.supplierUrl?.trim().slice(0, 500) || null,
     notes: i.notes?.trim().slice(0, 4000) || null,
     shopifyRef: i.shopifyRef?.trim().slice(0, 200) || null,
+    metaRef: i.metaRef?.trim().slice(0, 200) || null,
     sellPriceCents: euroToCents(i.sellPrice, "Verkaufspreis (brutto)")!,
     vatPct: String(num(i.vatPct, "Umsatzsteuer in Prozent", { min: 0, max: 30 })),
     cogsCents: euroToCents(i.cogs, "Einkaufspreis")!,
@@ -320,6 +321,15 @@ export async function weekReport(ctx: Ctx, today = berlinDay()) {
 }
 
 const SHOP_AUTOMATIONS = ["product_test_daily", "shop_week_report"];
+/** Automation und die Verbindung, die sie braucht. */
+const SYNC_AUTOMATIONS: Record<string, string> = { shopify_sync: "shopify", meta_sync: "meta_ads" };
+
+/** Nach dem Trennen pausieren, sonst läuft der tägliche Abgleich ins Leere. */
+export async function pauseSyncAutomation(ctx: Ctx, key: "shopify_sync" | "meta_sync") {
+  const { setAutomationStatus } = await import("@/server/automations/engine");
+  const rows = await db.select().from(schema.automations).where(and(eq(schema.automations.workspaceId, ctx.workspaceId), eq(schema.automations.templateKey, key), eq(schema.automations.status, "active")));
+  for (const a of rows) await setAutomationStatus(ctx, a.id, "paused");
+}
 
 export async function shopAutomationsOn(ctx: Ctx): Promise<boolean> {
   const rows = await db.select({ k: schema.automations.templateKey, s: schema.automations.status }).from(schema.automations).where(eq(schema.automations.workspaceId, ctx.workspaceId));
@@ -332,7 +342,8 @@ export async function enableShopAutomations(ctx: Ctx) {
   const { TEMPLATES } = await import("@/server/automations/templates");
   const { saveAutomation, setAutomationStatus } = await import("@/server/automations/engine");
   const rows = await db.select().from(schema.automations).where(eq(schema.automations.workspaceId, ctx.workspaceId));
-  for (const key of SHOP_AUTOMATIONS) {
+  const conns = (await db.select({ p: schema.integrations.provider }).from(schema.integrations).where(eq(schema.integrations.workspaceId, ctx.workspaceId))).map((r) => r.p);
+  for (const key of [...SHOP_AUTOMATIONS, ...Object.keys(SYNC_AUTOMATIONS).filter((k) => conns.includes(SYNC_AUTOMATIONS[k]))]) {
     const t = TEMPLATES.find((x) => x.key === key)!;
     let a = rows.find((r) => r.templateKey === key);
     if (!a) a = await saveAutomation(ctx, { name: t.name, description: t.description, triggerType: t.trigger, triggerConfig: t.triggerConfig, steps: t.steps, templateKey: key });

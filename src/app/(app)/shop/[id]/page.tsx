@@ -4,7 +4,7 @@ import { requireCtx } from "@/lib/session";
 import { getProductDetail, STATUS_LABEL } from "@/server/shop";
 import { can } from "@/lib/rbac";
 import { eur } from "@/lib/format";
-import { Badge, Card, Field, inputCls, Notice, PageHeader } from "@/components/ui";
+import { Badge, Card, Field, inputCls, Notice, PageHeader, fmtDate } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { ConfirmButton } from "@/components/confirm-button";
 import { ProductForm } from "@/components/product-form";
@@ -164,14 +164,14 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         <Card title="Letzte Werbeausgaben" className="p-0">
           {spend.length === 0 ? <p className="p-4 text-sm text-muted">Noch nichts erfasst.</p> : (
             <table className="w-full text-sm"><thead><tr className="border-b border-line text-left text-xs uppercase text-muted"><th className="px-4 py-2 font-medium">Tag</th><th className="font-medium">Betrag</th><th className="font-medium">Klicks</th></tr></thead>
-              <tbody>{spend.slice(0, 15).map((s) => <tr key={s.id} className="border-b border-line last:border-0"><td className="px-4 py-2">{s.day}</td><td>{eur(s.spendCents)}</td><td>{s.clicks ?? "–"}</td></tr>)}</tbody></table>
+              <tbody>{spend.slice(0, 15).map((s) => <tr key={s.id} className="border-b border-line last:border-0"><td className="px-4 py-2">{fmtDate(s.day)}</td><td>{eur(s.spendCents)}</td><td>{s.clicks ?? "–"}</td></tr>)}</tbody></table>
           )}
         </Card>
         <Card title="Letzte Bestellungen" className="p-0">
           {orders.length === 0 ? <p className="p-4 text-sm text-muted">Noch keine Bestellung erfasst.</p> : (
             <table className="w-full text-sm"><thead><tr className="border-b border-line text-left text-xs uppercase text-muted"><th className="px-4 py-2 font-medium">Nr.</th><th className="font-medium">Tag</th><th className="font-medium">Brutto</th><th className="font-medium">Erstattet</th></tr></thead>
               <tbody>{orders.slice(0, 15).map((o) => (
-                <tr key={o.id} className="border-b border-line last:border-0"><td className="px-4 py-2">{o.externalId}</td><td>{o.orderedAt}</td><td>{eur(o.grossCents)}</td>
+                <tr key={o.id} className="border-b border-line last:border-0"><td className="px-4 py-2">{o.externalId}</td><td>{fmtDate(o.orderedAt)}</td><td>{eur(o.grossCents)}</td>
                   <td>{write ? <ActionForm action={setRefundAction} className="flex items-center gap-1"><input type="hidden" name="orderId" value={o.id} /><input name="refund" defaultValue={(o.refundCents / 100).toFixed(2).replace(".", ",")} aria-label={`Erstattung für ${o.externalId}`} className="w-20 rounded border border-line px-2 py-1 text-xs" /><button className="text-xs underline">OK</button></ActionForm> : eur(o.refundCents)}</td></tr>))}</tbody></table>
           )}
         </Card>

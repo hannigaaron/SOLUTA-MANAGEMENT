@@ -74,6 +74,20 @@ export const SHOP_TOOLS: ToolDef[] = [
     run: async (ctx, i) => { const { syncShopifyOrders } = await import("@/server/shopify"); return syncShopifyOrders(ctx, { days: i.days }); },
   }),
   tool({
+    name: "shop_sync_meta", kind: "execute", permission: "shop:write", critical: false,
+    description: "Holt die Werbeausgaben aus dem verbundenen Meta-Werbekonto (nur lesen) und ordnet sie Produkten zu.",
+    input: z.object({ days: z.number().int().min(1).max(90).default(7) }),
+    summarize: (i) => `Meta-Werbeausgaben der letzten ${i.days} Tage abgleichen`,
+    run: async (ctx, i) => { const { syncMetaSpend } = await import("@/server/meta-ads"); return syncMetaSpend(ctx, { days: i.days }); },
+  }),
+  tool({
+    name: "shop_open_tickets", kind: "inform", permission: "read", critical: false,
+    description: "Offene Kundenanfragen mit Bestellnummer, Frist und einem Antwortvorschlag aus den echten Bestelldaten. Platzhalter in eckigen Klammern muss der Nutzer ergänzen. Es wird nichts versendet.",
+    input: z.object({}),
+    summarize: () => "Offene Kundenanfragen abrufen",
+    run: async (ctx) => { const { listTickets } = await import("@/server/shop-ops"); return (await listTickets(ctx)).filter((t) => t.status === "open").map((t) => ({ betreff: t.subject, notiz: t.note, bestellung: t.orderNo, frist: t.dueOn, ueberfaellig: t.overdue, antwortvorschlag: t.reply.text })); },
+  }),
+  tool({
     name: "shop_add_ad_spend", kind: "execute", permission: "shop:write", critical: false,
     description: "Trägt die Werbeausgaben eines Produkts für einen Tag ein. Ein zweiter Eintrag für denselben Tag ersetzt den ersten. Nutze nur echte Zahlen aus dem Werbekonto, nie geschätzte.",
     input: z.object({ productName: z.string(), day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), amountEuro: euros, clicks: z.number().int().min(0).optional() }),

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { requireCtx } from "@/lib/session";
 import { listTickets } from "@/server/shop-ops";
 import { can } from "@/lib/rbac";
-import { Badge, Card, EmptyState, Field, inputCls, PageHeader } from "@/components/ui";
+import { CopyText } from "@/components/copy-text";
+import { Badge, Card, EmptyState, Field, fmtDate, inputCls, PageHeader } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { addTicketAction, ticketStatusAction } from "@/app/actions";
 
@@ -18,7 +19,7 @@ export default async function ServicePage() {
   const done = tickets.filter((t) => t.status === "done");
   return (
     <div>
-      <PageHeader title="Kundenservice" subtitle="Jede Kundenanfrage als Eintrag mit Frist. So geht keine Nachricht verloren. Die Antworttexte findest du bei den Kundenantworten." />
+      <PageHeader title="Kundenservice" subtitle="Trage die Frage und die Bestellnummer ein. Soluta schreibt die Antwort mit den echten Bestelldaten vor. Du prüfst, kopierst und sendest sie." />
       <p className="mb-4 text-sm"><Link href="/shop/vorlagen" className="text-brand hover:underline">Zu den Antwortvorlagen</Link></p>
       {write && (
         <Card title="Neue Anfrage">
@@ -37,9 +38,11 @@ export default async function ServicePage() {
       {open.length === 0 ? <EmptyState title="Nichts offen" text="Alle Anfragen sind beantwortet." /> : (
         <div className="space-y-3">{open.map((t) => (
           <Card key={t.id}>
-            <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{t.subject}</span>{t.orderNo && <span className="text-sm text-muted">Bestellung {t.orderNo}</span>}<span className="flex-1" />{t.overdue && <Badge tone="danger">Überfällig</Badge>}<span className="text-xs text-muted">Frist {t.dueOn}</span></div>
+            <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{t.subject}</span>{t.orderNo && <span className="text-sm text-muted">Bestellung {t.orderNo}</span>}<span className="flex-1" />{t.overdue && <Badge tone="danger">Überfällig</Badge>}<span className="text-xs text-muted">Frist {fmtDate(t.dueOn)}</span></div>
             {t.note && <p className="mt-1 text-sm text-muted">{t.note}</p>}
-            {write && <ActionForm action={ticketStatusAction} className="mt-2"><input type="hidden" name="id" value={t.id} /><input type="hidden" name="status" value="done" /><SubmitButton variant="secondary">Erledigt</SubmitButton></ActionForm>}
+            <p className="mb-1 mt-3 text-xs font-medium text-muted">Vorbereitete Antwort</p>
+            <CopyText key={t.reply.text} text={t.reply.text} label={`Antwort zu ${t.subject}`} rows={8} />
+            {write && <ActionForm action={ticketStatusAction} className="mt-2"><input type="hidden" name="id" value={t.id} /><input type="hidden" name="status" value="done" /><SubmitButton>Beantwortet, erledigt</SubmitButton></ActionForm>}
           </Card>))}</div>
       )}
       {done.length > 0 && <details className="mt-6"><summary className="cursor-pointer text-sm font-medium text-brand">Erledigt ({done.length})</summary><ul className="mt-2 space-y-1 text-sm text-muted">{done.slice(0, 30).map((t) => <li key={t.id}>{t.subject}{t.orderNo ? ` (${t.orderNo})` : ""}</li>)}</ul></details>}
